@@ -100,4 +100,29 @@ describe('renderMarkdown', () => {
     const html = renderMarkdown('<span class="test">hello</span>', 'md')
     expect(html).toContain('<span class="test">hello</span>')
   })
+
+  it('wraps inline math with data-latex attribute', () => {
+    const html = renderMarkdown('Inline $E=mc^2$ math', 'md')
+    expect(html).toContain('data-latex="E=mc^2"')
+    expect(html).toContain('math-inline')
+  })
+
+  it('wraps block math with data-latex attribute', () => {
+    const html = renderMarkdown('$$\nE=mc^2\n$$', 'md')
+    expect(html).toContain('data-latex="E=mc^2"')
+    expect(html).toContain('math-block')
+  })
+
+  it('renders multiple math expressions', () => {
+    const md = '$a^2$ and $b^2$ are $c^2$'
+    const html = renderMarkdown(md, 'md')
+    const matches = html.match(/data-latex/g)
+    expect(matches).toHaveLength(3)
+  })
+
+  it('marks mermaid code blocks with language-mermaid class', () => {
+    const html = renderMarkdown('```mermaid\ngraph TD\nA-->B\n```', 'md')
+    expect(html).toContain('language-mermaid')
+    expect(html).toContain('graph TD')
+  })
 })

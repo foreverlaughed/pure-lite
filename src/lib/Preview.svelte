@@ -1,8 +1,20 @@
 <script lang="ts">
+  import { enhancePreview } from './enhance-preview'
+  import 'katex/dist/katex.min.css'
+
   let { html = '', fileType = 'md' }: { html: string; fileType: 'md' | 'txt' } = $props()
+  let container: HTMLDivElement
+
+  $effect(() => {
+    html // track
+    fileType // track
+    if (container) {
+      enhancePreview(container)
+    }
+  })
 </script>
 
-<div class="preview-container" class:is-plain={fileType === 'txt'}>
+<div bind:this={container} class="preview-container" class:is-plain={fileType === 'txt'}>
   {@html html}
 </div>
 

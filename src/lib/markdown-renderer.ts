@@ -1,6 +1,7 @@
 import { unified } from 'unified'
 import remarkParse from 'remark-parse'
 import remarkGfm from 'remark-gfm'
+import remarkMath from 'remark-math'
 import remarkRehype from 'remark-rehype'
 import rehypeStringify from 'rehype-stringify'
 import rehypeRaw from 'rehype-raw'
@@ -46,7 +47,28 @@ export function renderMarkdown(content: string, fileType: 'md' | 'txt'): string 
   const result = unified()
     .use(remarkParse)
     .use(remarkGfm)
-    .use(remarkRehype, { allowDangerousHtml: true })
+    .use(remarkMath)
+    .use(remarkRehype, {
+      allowDangerousHtml: true,
+      handlers: {
+        inlineMath(state, node: any) {
+          return {
+            type: 'element',
+            tagName: 'span',
+            properties: { className: ['math-inline'], 'data-latex': node.value || '' },
+            children: [],
+          }
+        },
+        math(state, node: any) {
+          return {
+            type: 'element',
+            tagName: 'div',
+            properties: { className: ['math-block'], 'data-latex': node.value || '' },
+            children: [],
+          }
+        },
+      },
+    })
     .use(rehypeRaw)
     .use(imagePlugin)
     .use(rehypeHighlight)

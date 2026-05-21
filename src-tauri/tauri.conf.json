@@ -15,7 +15,8 @@
         "title": "素简",
         "width": 1024,
         "height": 768,
-        "decorations": false
+        "decorations": false,
+        "transparent": true
       }
     ],
     "security": {

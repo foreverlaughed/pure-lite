@@ -3,7 +3,8 @@
 html, body, #app {
   height: 100%;
   margin: 0;
-  background-color: #FBF9F6;
+  background: transparent;
+  overflow: hidden;
 }
 
 * {

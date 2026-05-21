@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { invoke } from '@tauri-apps/api/core';
+  import TitleBar from './lib/TitleBar.svelte';
   import Sidebar from './lib/Sidebar.svelte';
   import Editor from './lib/Editor.svelte';
   import StatusBar from './lib/StatusBar.svelte';
@@ -349,48 +350,66 @@
   }
 </script>
 
-{#if loading}
-  <div class="loading-screen">
-    <h1 class="logo">素简</h1>
-    <p class="loading-text">正在加载工作区...</p>
-  </div>
-{:else if needsSetup}
-  <WelcomeScreen onSelect={handleSetup} />
-{:else}
-  <div class="app-layout">
-    <Sidebar
-      {notes}
-      {externalNotes}
-      {selectedNote}
-      workspacePath={workspacePath ?? undefined}
-      onNoteSelect={handleNoteSelect}
-      onNewNote={handleNewNote}
-      onOpenFile={handleOpenExternalFile}
-      onImportExternal={handleImportExternal}
-      onDismissExternal={handleDismissExternal}
-      onRename={handleRename}
-      onDelete={handleDelete}
-    />
-    <div class="editor-panel" class:drop-target={editorDragOver}>
-      <main class="editor-area"
-        ondragover={(e) => { e.preventDefault(); editorDragOver = true; }}
-        ondragleave={() => editorDragOver = false}
-        ondrop={handleEditorDrop}
-      >
-        {#if selectedNote}
-          <div class="editor-header">
-            <ViewModeSwitcher
-              currentMode={viewMode}
-              fileType={getFileType()}
-              onModeChange={handleViewModeChange}
-            />
-          </div>
-          <div class="editor-body" class:split-mode={viewMode === 'split'}>
-            {#if viewMode === 'preview'}
-              <Preview html={previewHtml} fileType={getFileType()} />
-            {:else if viewMode === 'split'}
-              {#key selectedNote}
-                <div class="split-pane pane-editor">
+<div class="app-window">
+  <TitleBar title="素简" />
+
+  {#if loading}
+    <div class="loading-screen">
+      <h1 class="logo">素简</h1>
+      <p class="loading-text">正在加载工作区...</p>
+    </div>
+  {:else if needsSetup}
+    <WelcomeScreen onSelect={handleSetup} />
+  {:else}
+    <div class="app-layout">
+      <Sidebar
+        {notes}
+        {externalNotes}
+        {selectedNote}
+        workspacePath={workspacePath ?? undefined}
+        onNoteSelect={handleNoteSelect}
+        onNewNote={handleNewNote}
+        onOpenFile={handleOpenExternalFile}
+        onImportExternal={handleImportExternal}
+        onDismissExternal={handleDismissExternal}
+        onRename={handleRename}
+        onDelete={handleDelete}
+      />
+      <div class="editor-panel" class:drop-target={editorDragOver}>
+        <main class="editor-area"
+          ondragover={(e) => { e.preventDefault(); editorDragOver = true; }}
+          ondragleave={() => editorDragOver = false}
+          ondrop={handleEditorDrop}
+        >
+          {#if selectedNote}
+            <div class="editor-header">
+              <ViewModeSwitcher
+                currentMode={viewMode}
+                fileType={getFileType()}
+                onModeChange={handleViewModeChange}
+              />
+            </div>
+            <div class="editor-body" class:split-mode={viewMode === 'split'}>
+              {#if viewMode === 'preview'}
+                <Preview html={previewHtml} fileType={getFileType()} />
+              {:else if viewMode === 'split'}
+                {#key selectedNote}
+                  <div class="split-pane pane-editor">
+                    <Editor
+                      path={selectedNote}
+                      mode={viewMode}
+                      fileType={getFileType()}
+                      onStateChange={(info) => editorState = info}
+                      onContentChange={handleContentChange}
+                      onRegisterForceSave={handleRegisterForceSave}
+                    />
+                  </div>
+                  <div class="split-pane pane-preview">
+                    <Preview html={previewHtml} fileType={getFileType()} />
+                  </div>
+                {/key}
+              {:else}
+                {#key selectedNote}
                   <Editor
                     path={selectedNote}
                     mode={viewMode}
@@ -399,32 +418,18 @@
                     onContentChange={handleContentChange}
                     onRegisterForceSave={handleRegisterForceSave}
                   />
-                </div>
-                <div class="split-pane pane-preview">
-                  <Preview html={previewHtml} fileType={getFileType()} />
-                </div>
-              {/key}
-            {:else}
-              {#key selectedNote}
-                <Editor
-                  path={selectedNote}
-                  mode={viewMode}
-                  fileType={getFileType()}
-                  onStateChange={(info) => editorState = info}
-                  onContentChange={handleContentChange}
-                  onRegisterForceSave={handleRegisterForceSave}
-                />
-              {/key}
-            {/if}
-          </div>
-        {:else}
-          <div class="placeholder">选择一篇笔记开始编辑</div>
-        {/if}
-      </main>
-      <StatusBar info={editorState} />
+                {/key}
+              {/if}
+            </div>
+          {:else}
+            <div class="placeholder">选择一篇笔记开始编辑</div>
+          {/if}
+        </main>
+        <StatusBar info={editorState} />
+      </div>
     </div>
-  </div>
-{/if}
+  {/if}
+</div>
 
 {#if conflictDialog}
   <div class="dialog-overlay" onclick={() => handleConflictChoice('keep')}>
@@ -442,9 +447,19 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <style>
+  .app-window {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    background: #FBF9F6;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.15);
+  }
   .app-layout {
     display: flex;
-    height: 100%;
+    flex: 1;
+    min-height: 0;
   }
   .editor-panel {
     flex: 1;
@@ -559,7 +574,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    height: 100%;
+    flex: 1;
   }
   .logo {
     font-size: 48px;

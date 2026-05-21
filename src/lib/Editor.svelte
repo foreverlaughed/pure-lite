@@ -7,11 +7,12 @@
   import type { EditorStateInfo } from './types';
   import type { ViewMode } from './types';
 
-  let { path, mode = 'edit', fileType = 'txt', onStateChange }: {
+  let { path, mode = 'edit', fileType = 'txt', onStateChange, onContentChange }: {
     path: string;
     mode?: ViewMode;
     fileType?: 'md' | 'txt';
     onStateChange?: (info: EditorStateInfo) => void;
+    onContentChange?: (content: string) => void;
   } = $props();
 
   let editorView: EditorView;
@@ -66,6 +67,8 @@
         languageExt,
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
+            const content = update.view.state.doc.toString();
+            onContentChange?.(content);
             scheduleSave(update.view);
           }
           updateInfo(update.view);
@@ -82,6 +85,7 @@
       parent: editorElement,
     });
 
+    onContentChange?.(content);
     updateInfo(editorView);
   });
 

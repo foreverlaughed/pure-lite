@@ -6,6 +6,8 @@
   import StatusBar from './lib/StatusBar.svelte';
   import WelcomeScreen from './lib/WelcomeScreen.svelte';
   import ViewModeSwitcher from './lib/ViewModeSwitcher.svelte';
+  import Preview from './lib/Preview.svelte';
+  import { renderMarkdown } from './lib/markdown-renderer';
   import { sortNotes } from './lib/workspace';
   import { generateNoteName } from './lib/note-utils';
   import { getDefaultMode } from './lib/view-mode';
@@ -18,7 +20,19 @@
   let needsSetup = $state(false);
   let loading = $state(true);
   let editorState = $state<EditorStateInfo | null>(null);
+  let editorContent = $state('');
   let viewMode = $state<ViewMode>('edit');
+
+  let previewHtml = $derived(renderMarkdown(editorContent, getFileType()));
+
+  let previewTimer: ReturnType<typeof setTimeout> | null = null;
+
+  function handleContentChange(content: string) {
+    if (previewTimer) clearTimeout(previewTimer);
+    previewTimer = setTimeout(() => {
+      editorContent = content;
+    }, 150);
+  }
 
   onMount(async () => {
     const saved = localStorage.getItem('workspace-path');
@@ -126,15 +140,35 @@
               onModeChange={handleViewModeChange}
             />
           </div>
-          <div class="editor-body">
-            {#key selectedNote}
-              <Editor
-                path={selectedNote}
-                mode={viewMode}
-                fileType={getFileType()}
-                onStateChange={(info) => editorState = info}
-              />
-            {/key}
+          <div class="editor-body" class:split-mode={viewMode === 'split'}>
+            {#if viewMode === 'preview'}
+              <Preview html={previewHtml} fileType={getFileType()} />
+            {:else if viewMode === 'split'}
+              {#key selectedNote}
+                <div class="split-pane pane-editor">
+                  <Editor
+                    path={selectedNote}
+                    mode={viewMode}
+                    fileType={getFileType()}
+                    onStateChange={(info) => editorState = info}
+                    onContentChange={handleContentChange}
+                  />
+                </div>
+                <div class="split-pane pane-preview">
+                  <Preview html={previewHtml} fileType={getFileType()} />
+                </div>
+              {/key}
+            {:else}
+              {#key selectedNote}
+                <Editor
+                  path={selectedNote}
+                  mode={viewMode}
+                  fileType={getFileType()}
+                  onStateChange={(info) => editorState = info}
+                  onContentChange={handleContentChange}
+                />
+              {/key}
+            {/if}
           </div>
         {:else}
           <div class="placeholder">选择一篇笔记开始编辑</div>
@@ -173,6 +207,18 @@
   .editor-body {
     flex: 1;
     overflow: hidden;
+  }
+  .editor-body.split-mode {
+    display: flex;
+    flex-direction: row;
+  }
+  .split-pane {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .pane-editor {
+    border-right: 1px solid #EBE8E0;
   }
   .placeholder {
     display: flex;

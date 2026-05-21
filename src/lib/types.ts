@@ -6,3 +6,11 @@ export interface NoteInfo {
   word_count: number;
   first_line: string;
 }
+
+export interface EditorStateInfo {
+  line: number;
+  col: number;
+  mode: string;
+  encoding: string;
+  fileSize: number;
+}

@@ -2,15 +2,19 @@
   import { onMount } from 'svelte';
   import { invoke } from '@tauri-apps/api/core';
   import Sidebar from './lib/Sidebar.svelte';
+  import Editor from './lib/Editor.svelte';
+  import StatusBar from './lib/StatusBar.svelte';
   import WelcomeScreen from './lib/WelcomeScreen.svelte';
   import { sortNotes } from './lib/workspace';
-  import type { NoteInfo } from './lib/types';
+  import { generateNoteName } from './lib/note-utils';
+  import type { NoteInfo, EditorStateInfo } from './lib/types';
 
   let workspacePath = $state<string | null>(null);
   let notes = $state<NoteInfo[]>([]);
   let selectedNote = $state<string | null>(null);
   let needsSetup = $state(false);
   let loading = $state(true);
+  let editorState = $state<EditorStateInfo | null>(null);
 
   onMount(async () => {
     const saved = localStorage.getItem('workspace-path');
@@ -67,6 +71,22 @@
 
   function handleNoteSelect(path: string) {
     selectedNote = path;
+    editorState = null;
+  }
+
+  async function handleNewNote(type: 'md' | 'txt') {
+    if (!workspacePath) return;
+    const existingNames = notes.map((n) => n.path.replace(/^.*[\\/]/, ''));
+    const noteName = generateNoteName(existingNames, type);
+    const fullPath = `${workspacePath}/${noteName}`;
+    try {
+      await invoke('write_local_file', { path: fullPath, content: '' });
+      await loadNotes();
+      selectedNote = fullPath;
+      editorState = null;
+    } catch (e) {
+      console.error('Failed to create new note:', e);
+    }
   }
 </script>
 
@@ -79,10 +99,21 @@
   <WelcomeScreen onSelect={handleSetup} />
 {:else}
   <div class="app-layout">
-    <Sidebar {notes} {selectedNote} onNoteSelect={handleNoteSelect} />
-    <main class="editor-area">
-      <!-- 编辑器将在后续任务中实现 -->
-    </main>
+    <Sidebar {notes} {selectedNote} onNoteSelect={handleNoteSelect} onNewNote={handleNewNote} />
+    <div class="editor-panel">
+      <main class="editor-area">
+        {#if selectedNote && selectedNote.endsWith('.txt')}
+          {#key selectedNote}
+            <Editor path={selectedNote} onStateChange={(info) => editorState = info} />
+          {/key}
+        {:else if selectedNote && selectedNote.endsWith('.md')}
+          <div class="placeholder">Markdown 编辑器即将实现</div>
+        {:else}
+          <div class="placeholder">选择一篇笔记开始编辑</div>
+        {/if}
+      </main>
+      <StatusBar info={editorState} />
+    </div>
   </div>
 {/if}
 
@@ -91,11 +122,22 @@
     display: flex;
     height: 100%;
   }
+  .editor-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
   .editor-area {
     flex: 1;
     display: flex;
     align-items: center;
     justify-content: center;
+    color: #B0B0B0;
+    font-size: 14px;
+    overflow: hidden;
+  }
+  .placeholder {
     color: #B0B0B0;
     font-size: 14px;
   }
@@ -117,3 +159,4 @@
     color: #B0B0B0;
   }
 </style>
+

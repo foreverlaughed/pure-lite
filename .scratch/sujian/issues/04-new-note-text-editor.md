@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: done
 
 ## What to build
 
@@ -6,12 +6,12 @@ New note button in the sidebar header with a small dropdown to choose Markdown (
 
 ## Acceptance criteria
 
-- [ ] "新建笔记" button with dropdown: "新建 Markdown" / "新建纯文本"
-- [ ] New file created in workspace with auto-generated name (e.g. `未命名笔记.md`) and immediately opened
-- [ ] CodeMirror 6 loads and displays existing `.txt` file content
-- [ ] Editing triggers auto-save after 1.5s of inactivity
-- [ ] Status bar shows current line number, mode, encoding (UTF-8), and file size
-- [ ] Sidebar updates to show new note immediately
+- [x] "新建笔记" button with dropdown: "新建 Markdown" / "新建纯文本"
+- [x] New file created in workspace with auto-generated name (e.g. `未命名笔记.md`) and immediately opened
+- [x] CodeMirror 6 loads and displays existing `.txt` file content
+- [x] Editing triggers auto-save after 1.5s of inactivity
+- [x] Status bar shows current line number, mode, encoding (UTF-8), and file size
+- [x] Sidebar updates to show new note immediately
 
 ## Blocked by
 

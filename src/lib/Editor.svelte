@@ -1,0 +1,94 @@
+<script lang="ts">
+  import { onMount, onDestroy } from 'svelte';
+  import { invoke } from '@tauri-apps/api/core';
+  import { EditorView, basicSetup } from 'codemirror';
+  import { EditorState } from '@codemirror/state';
+  import type { EditorStateInfo } from './types';
+
+  let { path, onStateChange }: {
+    path: string;
+    onStateChange?: (info: EditorStateInfo) => void;
+  } = $props();
+
+  let editorView: EditorView;
+  let editorElement: HTMLDivElement;
+  let saveTimer: ReturnType<typeof setTimeout> | null = null;
+
+  function updateInfo(view: EditorView) {
+    const pos = view.state.selection.main.head;
+    const line = view.state.doc.lineAt(pos);
+    const content = view.state.doc.toString();
+    const bytes = new TextEncoder().encode(content).length;
+
+    onStateChange?.({
+      line: line.number,
+      col: pos - line.from + 1,
+      mode: '编辑',
+      encoding: 'UTF-8',
+      fileSize: bytes,
+    });
+  }
+
+  function scheduleSave(view: EditorView) {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      saveContent(view);
+    }, 1500);
+  }
+
+  async function saveContent(view: EditorView) {
+    const content = view.state.doc.toString();
+    try {
+      await invoke('write_local_file', { path, content });
+    } catch (e) {
+      console.error('Auto-save failed:', e);
+    }
+  }
+
+  onMount(async () => {
+    let content = '';
+    try {
+      content = await invoke<string>('read_local_file', { path });
+    } catch (e) {
+      console.error('Failed to load file:', e);
+    }
+
+    const state = EditorState.create({
+      doc: content,
+      extensions: [
+        basicSetup,
+        EditorView.updateListener.of((update) => {
+          if (update.docChanged) {
+            scheduleSave(update.view);
+          }
+          updateInfo(update.view);
+        }),
+        EditorView.theme({
+          '&': { height: '100%' },
+          '.cm-scroller': { overflow: 'auto' },
+        }),
+      ],
+    });
+
+    editorView = new EditorView({
+      state,
+      parent: editorElement,
+    });
+
+    updateInfo(editorView);
+  });
+
+  onDestroy(() => {
+    if (saveTimer) clearTimeout(saveTimer);
+    editorView?.destroy();
+  });
+</script>
+
+<div bind:this={editorElement} class="editor-container"></div>
+
+<style>
+  .editor-container {
+    height: 100%;
+    overflow: hidden;
+  }
+</style>

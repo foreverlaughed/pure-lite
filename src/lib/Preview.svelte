@@ -1,6 +1,5 @@
 <script lang="ts">
   import { enhancePreview } from './enhance-preview'
-  import 'katex/dist/katex.min.css'
 
   let { html = '', fileType = 'md' }: { html: string; fileType: 'md' | 'txt' } = $props()
   let container: HTMLDivElement

@@ -1,7 +1,10 @@
 export async function enhancePreview(container: HTMLElement): Promise<void> {
   const mathElements = container.querySelectorAll<HTMLElement>('[data-latex]')
   if (mathElements.length > 0) {
-    const katex = await import('katex')
+    const [katex] = await Promise.all([
+      import('katex'),
+      import('katex/dist/katex.min.css'),
+    ])
     mathElements.forEach((el) => {
       const latex = el.getAttribute('data-latex') || ''
       const displayMode = el.tagName === 'DIV'

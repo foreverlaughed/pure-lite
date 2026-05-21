@@ -5,3 +5,20 @@ html, body, #app {
   margin: 0;
   background-color: #FBF9F6;
 }
+
+* {
+  box-sizing: border-box;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #D0CCC0;
+  border-radius: 3px;
+}

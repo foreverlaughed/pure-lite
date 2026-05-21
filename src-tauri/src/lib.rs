@@ -34,6 +34,60 @@ fn show_save_dialog() -> Result<Option<String>, String> {
 }
 
 #[tauri::command]
+fn pick_directory() -> Result<Option<String>, String> {
+    let dir = rfd::FileDialog::new().pick_folder();
+    Ok(dir.map(|p| p.to_string_lossy().to_string()))
+}
+
+#[derive(Serialize, Clone)]
+struct NoteInfo {
+    path: String,
+    name: String,
+    content: String,
+    modified_at: u64,
+    word_count: usize,
+    first_line: String,
+}
+
+#[tauri::command]
+fn get_workspace_notes(dir: String) -> Result<Vec<NoteInfo>, String> {
+    let entries = fs::read_dir(&dir).map_err(|e| format!("Failed to read directory: {e}"))?;
+    let mut notes = Vec::new();
+    for entry in entries {
+        let entry = entry.map_err(|e| format!("Failed to read entry: {e}"))?;
+        let path = entry.path();
+        if path.is_file() {
+            if let Some(ext) = path.extension() {
+                let ext = ext.to_string_lossy().to_lowercase();
+                if ext == "txt" || ext == "md" {
+                    let content = fs::read_to_string(&path)
+                        .map_err(|e| format!("Failed to read {}: {e}", path.display()))?;
+                    let metadata = fs::metadata(&path)
+                        .map_err(|e| format!("Failed to get metadata: {e}"))?;
+                    let modified_at = metadata
+                        .modified()
+                        .ok()
+                        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                        .map(|d| d.as_secs())
+                        .unwrap_or(0);
+                    let first_line = content.lines().find(|l| !l.is_empty()).unwrap_or("").to_string();
+                    let word_count = content.split_whitespace().count();
+                    notes.push(NoteInfo {
+                        path: path.to_string_lossy().to_string(),
+                        name: path.file_stem().unwrap_or_default().to_string_lossy().to_string(),
+                        content,
+                        modified_at,
+                        word_count,
+                        first_line,
+                    });
+                }
+            }
+        }
+    }
+    Ok(notes)
+}
+
+#[tauri::command]
 fn scan_workspace(dir: String) -> Result<Vec<String>, String> {
     let entries = fs::read_dir(&dir).map_err(|e| format!("Failed to read directory: {e}"))?;
     let mut files = Vec::new();
@@ -124,7 +178,9 @@ pub fn run() {
             read_local_file,
             write_local_file,
             show_save_dialog,
+            pick_directory,
             scan_workspace,
+            get_workspace_notes,
             watch_file,
             delete_file,
             rename_file,

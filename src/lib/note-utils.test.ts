@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { generateNoteName, formatFileSize } from './note-utils';
+import { generateNoteName, formatFileSize, getNoteExtension, getNoteDir } from './note-utils';
 
 describe('generateNoteName', () => {
   it('returns base name when no conflict', () => {
@@ -24,6 +24,36 @@ describe('generateNoteName', () => {
   it('handles mixed types independently', () => {
     const existing = ['未命名笔记.txt', '未命名笔记 1.txt', '未命名笔记.md'];
     expect(generateNoteName(existing, 'md')).toBe('未命名笔记 1.md');
+  });
+});
+
+describe('getNoteExtension', () => {
+  it('returns .md for markdown path', () => {
+    expect(getNoteExtension('/path/to/note.md')).toBe('.md');
+    expect(getNoteExtension('C:\\notes\\test.md')).toBe('.md');
+  });
+
+  it('returns .txt for text path', () => {
+    expect(getNoteExtension('/path/to/note.txt')).toBe('.txt');
+    expect(getNoteExtension('C:\\notes\\test.txt')).toBe('.txt');
+  });
+});
+
+describe('getNoteDir', () => {
+  it('extracts directory from unix-style path', () => {
+    expect(getNoteDir('/path/to/note.md')).toBe('/path/to');
+  });
+
+  it('extracts directory from windows-style path', () => {
+    expect(getNoteDir('C:\\notes\\test.txt')).toBe('C:\\notes');
+  });
+
+  it('handles mixed separators', () => {
+    expect(getNoteDir('/path\\to\\note.md')).toBe('/path\\to');
+  });
+
+  it('returns empty for root-level file', () => {
+    expect(getNoteDir('note.md')).toBe('');
   });
 });
 

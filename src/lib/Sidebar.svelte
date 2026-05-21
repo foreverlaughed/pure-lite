@@ -4,7 +4,7 @@
   import NoteCard from './NoteCard.svelte';
   import ContextMenu from './ContextMenu.svelte';
 
-  let { notes, externalNotes = [], selectedNote, onNoteSelect, onNewNote, onOpenFile, onImportExternal, onDismissExternal }: {
+  let { notes, externalNotes = [], selectedNote, onNoteSelect, onNewNote, onOpenFile, onImportExternal, onDismissExternal, onRename, onDelete }: {
     notes: NoteInfo[];
     externalNotes?: NoteInfo[];
     selectedNote: string | null;
@@ -13,10 +13,13 @@
     onOpenFile: () => void;
     onImportExternal: (path: string) => void;
     onDismissExternal: (path: string) => void;
+    onRename?: (oldPath: string, newStem: string) => void;
+    onDelete?: (path: string) => void;
   } = $props();
 
   let searchQuery = $state('');
   let showNewNoteMenu = $state(false);
+  let renamingPath = $state<string | null>(null);
 
   let filteredWorkspaceNotes = $derived(filterNotes(notes, searchQuery));
   let filteredExternalNotes = $derived(filterNotes(externalNotes, searchQuery));
@@ -44,6 +47,19 @@
 
   function closeContextMenu() {
     contextMenu = null;
+  }
+
+  function handleRenameRequest(path: string) {
+    renamingPath = path || null;
+  }
+
+  function handleCancelRename() {
+    renamingPath = null;
+  }
+
+  function handleRename(oldPath: string, newStem: string) {
+    renamingPath = null;
+    onRename?.(oldPath, newStem);
   }
 </script>
 
@@ -89,7 +105,7 @@
     <div class="section-label">笔记</div>
     <div class="note-list">
       {#each filteredWorkspaceNotes as note (note.path)}
-        <NoteCard {note} isActive={note.path === selectedNote} onSelect={onNoteSelect} onContextMenu={handleContextMenu} />
+        <NoteCard {note} isActive={note.path === selectedNote} onSelect={onNoteSelect} onContextMenu={handleContextMenu} isExternal={false} {renamingPath} onRequestRename={handleRenameRequest} onRename={handleRename} onCancelRename={handleCancelRename} />
       {/each}
     </div>
   {/if}
@@ -98,7 +114,7 @@
     <div class="section-label">打开的文件</div>
     <div class="note-list">
       {#each filteredExternalNotes as note (note.path)}
-        <NoteCard {note} isActive={note.path === selectedNote} onSelect={onNoteSelect} onContextMenu={handleContextMenu} />
+        <NoteCard {note} isActive={note.path === selectedNote} onSelect={onNoteSelect} onContextMenu={handleContextMenu} isExternal={true} {renamingPath} onRequestRename={handleRenameRequest} onRename={handleRename} onCancelRename={handleCancelRename} />
       {/each}
     </div>
   {/if}
@@ -118,8 +134,8 @@
           { label: '从列表移除', action: () => onDismissExternal(menu.path) },
         ]
       : [
-          { label: '重命名', action: () => {} },
-          { label: '删除', action: () => {} },
+          { label: '重命名', action: () => { renamingPath = menu.path; } },
+          { label: '删除', action: () => onDelete?.(menu.path) },
         ]
     }
     onClose={closeContextMenu}

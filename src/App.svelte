@@ -9,7 +9,7 @@
   import Preview from './lib/Preview.svelte';
   import { renderMarkdown } from './lib/markdown-renderer';
   import { sortNotes } from './lib/workspace';
-  import { generateNoteName } from './lib/note-utils';
+  import { generateNoteName, getNoteExtension, getNoteDir } from './lib/note-utils';
   import { getDefaultMode } from './lib/view-mode';
   import type { NoteInfo, EditorStateInfo } from './lib/types';
   import type { ViewMode } from './lib/types';
@@ -146,6 +146,36 @@
     }
   }
 
+  async function handleRename(oldPath: string, newStem: string) {
+    if (!workspacePath) return;
+    const ext = getNoteExtension(oldPath);
+    const dir = getNoteDir(oldPath);
+    const sep = oldPath.includes('\\') ? '\\' : '/';
+    const newPath = `${dir}${sep}${newStem}${ext}`;
+    try {
+      await invoke('rename_file', { oldPath, newPath });
+      await loadNotes();
+      if (selectedNote === oldPath) {
+        selectedNote = newPath;
+      }
+    } catch (e) {
+      console.error('Failed to rename file:', e);
+    }
+  }
+
+  async function handleDelete(path: string) {
+    if (!confirm('确定要删除此笔记吗？')) return;
+    try {
+      await invoke('delete_file', { path });
+      if (selectedNote === path) {
+        selectedNote = null;
+      }
+      await loadNotes();
+    } catch (e) {
+      console.error('Failed to delete file:', e);
+    }
+  }
+
   async function handleImportExternal(path: string) {
     if (!workspacePath) return;
     const fileName = path.replace(/^.*[\\/]/, '');
@@ -189,6 +219,8 @@
       onOpenFile={handleOpenExternalFile}
       onImportExternal={handleImportExternal}
       onDismissExternal={handleDismissExternal}
+      onRename={handleRename}
+      onDelete={handleDelete}
     />
     <div class="editor-panel">
       <main class="editor-area">

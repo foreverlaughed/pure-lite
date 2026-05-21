@@ -1,12 +1,80 @@
 <script lang="ts">
   import type { NoteInfo } from './types';
 
-  let { note, isActive, onSelect, onContextMenu }: {
+  let { note, isActive, onSelect, onContextMenu, isExternal = false, renamingPath = $bindable(null), onRequestRename, onRename, onCancelRename }: {
     note: NoteInfo;
     isActive: boolean;
     onSelect: (path: string) => void;
     onContextMenu?: (e: MouseEvent, path: string) => void;
+    isExternal?: boolean;
+    renamingPath?: string | null;
+    onRequestRename?: (path: string) => void;
+    onRename?: (oldPath: string, newStem: string) => void;
+    onCancelRename?: () => void;
   } = $props();
+
+  let isRenaming = $derived(renamingPath === note.path);
+  let renameValue = $state('');
+  let inputRef: HTMLInputElement | undefined = $state();
+  let lastClickTime = $state(0);
+  let renameSubmitted = $state(false);
+
+  $effect(() => {
+    if (isRenaming) {
+      renameValue = note.name;
+      renameSubmitted = false;
+    }
+  });
+
+  $effect(() => {
+    if (isRenaming && inputRef) {
+      inputRef.focus();
+      inputRef.select();
+    }
+  });
+
+  function handleClick() {
+    const now = Date.now();
+    const elapsed = now - lastClickTime;
+    lastClickTime = now;
+    onSelect(note.path);
+    if (!isExternal && elapsed > 200 && elapsed < 800) {
+      onRequestRename?.(note.path);
+    }
+  }
+
+  function handleInputClick(e: MouseEvent) {
+    e.stopPropagation();
+  }
+
+  function handleInputKeydown(e: KeyboardEvent) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      submitRename();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      cancelRename();
+    }
+  }
+
+  function handleInputBlur() {
+    submitRename();
+  }
+
+  function submitRename() {
+    if (renameSubmitted) return;
+    renameSubmitted = true;
+    const trimmed = renameValue.trim();
+    if (!trimmed || trimmed === note.name) {
+      cancelRename();
+      return;
+    }
+    onRename?.(note.path, trimmed);
+  }
+
+  function cancelRename() {
+    onCancelRename?.();
+  }
 
   function formatDate(ts: number): string {
     const d = new Date(ts * 1000);
@@ -28,10 +96,23 @@
 <button
   class="note-card"
   class:active={isActive}
-  onclick={() => onSelect(note.path)}
+  class:renaming={isRenaming}
+  onclick={handleClick}
   oncontextmenu={handleContextMenu}
 >
-  <div class="title">{note.name}</div>
+  {#if isRenaming}
+    <div class="rename-input-wrapper" role="presentation" onclick={handleInputClick}>
+      <input
+        bind:this={inputRef}
+        type="text"
+        bind:value={renameValue}
+        onkeydown={handleInputKeydown}
+        onblur={handleInputBlur}
+      />
+    </div>
+  {:else}
+    <div class="title">{note.name}</div>
+  {/if}
   {#if truncatedPreview}
     <div class="preview">{truncatedPreview}</div>
   {/if}
@@ -59,6 +140,9 @@
   .note-card.active {
     background-color: #F3EFE9;
   }
+  .note-card.renaming {
+    background-color: #F3EFE9;
+  }
   .title {
     font-weight: 700;
     font-size: 14px;
@@ -67,6 +151,22 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .rename-input-wrapper {
+    margin-bottom: 2px;
+  }
+  .rename-input-wrapper input {
+    width: 100%;
+    padding: 2px 4px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: inherit;
+    color: #2D2D2D;
+    border: 1px solid #C0B8A8;
+    border-radius: 4px;
+    background: #FFFFFF;
+    outline: none;
+    box-sizing: border-box;
   }
   .preview {
     font-size: 12px;

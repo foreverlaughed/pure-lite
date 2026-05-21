@@ -153,7 +153,8 @@ mod tests {
 
     #[test]
     fn test_read_local_file_not_found() {
-        let result = read_local_file("C:\\nonexistent_file_12345.txt".to_string());
+        let dir = tempdir().unwrap();
+        let result = read_local_file(dir.path().join("nonexistent.txt").to_string_lossy().to_string());
         assert!(result.is_err());
     }
 
@@ -186,8 +187,9 @@ mod tests {
 
     #[test]
     fn test_write_local_file_invalid_path() {
+        let dir = tempdir().unwrap();
         let result = write_local_file(
-            "Z:\\nonexistent\\dir\\file.txt".to_string(),
+            dir.path().join("nonexistent").join("dir").join("file.txt").to_string_lossy().to_string(),
             "content".to_string(),
         );
         assert!(result.is_err());
@@ -211,7 +213,8 @@ mod tests {
 
     #[test]
     fn test_scan_workspace_nonexistent_dir() {
-        let result = scan_workspace("C:\\nonexistent_dir_xyz".to_string());
+        let dir = tempdir().unwrap();
+        let result = scan_workspace(dir.path().join("nonexistent").to_string_lossy().to_string());
         assert!(result.is_err());
     }
 
@@ -295,8 +298,9 @@ mod tests {
 
     #[test]
     fn test_delete_file_not_found() {
+        let dir = tempdir().unwrap();
         let result =
-            delete_file("C:\\nonexistent_file_to_delete.txt".to_string());
+            delete_file(dir.path().join("nonexistent_file_to_delete.txt").to_string_lossy().to_string());
         assert!(result.is_err());
     }
 }

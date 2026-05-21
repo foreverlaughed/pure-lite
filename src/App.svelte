@@ -129,31 +129,20 @@
   }
 
   async function handleOpenExternalFile() {
+    if (!workspacePath) return;
     try {
       const result = await invoke<string | null>('open_file_dialog');
       if (!result) return;
-      const content = await invoke<string>('read_local_file', { path: result });
-      const name = result.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '');
-      const ext = result.endsWith('.md') ? 'md' : 'txt';
-      const emptyContent = ext === 'txt' ? '' : '';
-      const lines = content.split('\n');
-      const firstLine = lines.find(l => l.trim()) || '';
-      const wordCount = content.split(/\s+/).filter(w => w).length;
-      const externalNote: NoteInfo = {
-        path: result,
-        name,
-        content,
-        modified_at: Math.floor(Date.now() / 1000),
-        word_count: wordCount,
-        first_line: firstLine,
-        isExternal: true,
-      };
-      externalNotes = [...externalNotes, externalNote];
-      selectedNote = result;
+      const fileName = result.replace(/^.*[\\/]/, '');
+      const sep = workspacePath.includes('\\') ? '\\' : '/';
+      const destPath = `${workspacePath}${sep}${fileName}`;
+      await invoke('copy_file', { src: result, dest: destPath });
+      await loadNotes();
+      selectedNote = destPath;
       editorState = null;
       isFirstContentUpdate = true;
     } catch (e) {
-      console.error('Failed to open external file:', e);
+      console.error('Failed to import file:', e);
     }
   }
 

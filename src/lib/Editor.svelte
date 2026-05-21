@@ -7,12 +7,11 @@
   import type { EditorStateInfo } from './types';
   import type { ViewMode } from './types';
 
-  let { path, mode = 'edit', fileType = 'txt', onStateChange, onViewModeChange }: {
+  let { path, mode = 'edit', fileType = 'txt', onStateChange }: {
     path: string;
     mode?: ViewMode;
     fileType?: 'md' | 'txt';
     onStateChange?: (info: EditorStateInfo) => void;
-    onViewModeChange?: (mode: ViewMode) => void;
   } = $props();
 
   let editorView: EditorView;

@@ -1,4 +1,4 @@
-export type ViewMode = 'edit' | 'split' | 'preview';
+import type { ViewMode } from './types';
 
 const MODE_LABELS: Record<ViewMode, string> = {
   edit: '编辑',

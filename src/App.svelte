@@ -126,7 +126,7 @@
               onModeChange={handleViewModeChange}
             />
           </div>
-          <div class="editor-body" class:editor-body--alone={viewMode !== 'split'}>
+          <div class="editor-body">
             {#key selectedNote}
               <Editor
                 path={selectedNote}

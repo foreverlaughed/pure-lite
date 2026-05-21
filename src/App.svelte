@@ -5,9 +5,12 @@
   import Editor from './lib/Editor.svelte';
   import StatusBar from './lib/StatusBar.svelte';
   import WelcomeScreen from './lib/WelcomeScreen.svelte';
+  import ViewModeSwitcher from './lib/ViewModeSwitcher.svelte';
   import { sortNotes } from './lib/workspace';
   import { generateNoteName } from './lib/note-utils';
+  import { getDefaultMode } from './lib/view-mode';
   import type { NoteInfo, EditorStateInfo } from './lib/types';
+  import type { ViewMode } from './lib/types';
 
   let workspacePath = $state<string | null>(null);
   let notes = $state<NoteInfo[]>([]);
@@ -15,6 +18,7 @@
   let needsSetup = $state(false);
   let loading = $state(true);
   let editorState = $state<EditorStateInfo | null>(null);
+  let viewMode = $state<ViewMode>('edit');
 
   onMount(async () => {
     const saved = localStorage.getItem('workspace-path');
@@ -72,6 +76,17 @@
   function handleNoteSelect(path: string) {
     selectedNote = path;
     editorState = null;
+    const ext = path.endsWith('.md') ? 'md' : 'txt';
+    viewMode = getDefaultMode(ext);
+  }
+
+  function handleViewModeChange(mode: ViewMode) {
+    viewMode = mode;
+  }
+
+  function getFileType(): 'md' | 'txt' {
+    if (!selectedNote) return 'txt';
+    return selectedNote.endsWith('.md') ? 'md' : 'txt';
   }
 
   async function handleNewNote(type: 'md' | 'txt') {
@@ -103,12 +118,24 @@
     <Sidebar {notes} {selectedNote} onNoteSelect={handleNoteSelect} onNewNote={handleNewNote} />
     <div class="editor-panel">
       <main class="editor-area">
-        {#if selectedNote && selectedNote.endsWith('.txt')}
-          {#key selectedNote}
-            <Editor path={selectedNote} onStateChange={(info) => editorState = info} />
-          {/key}
-        {:else if selectedNote && selectedNote.endsWith('.md')}
-          <div class="placeholder">Markdown 编辑器即将实现</div>
+        {#if selectedNote}
+          <div class="editor-header">
+            <ViewModeSwitcher
+              currentMode={viewMode}
+              fileType={getFileType()}
+              onModeChange={handleViewModeChange}
+            />
+          </div>
+          <div class="editor-body" class:editor-body--alone={viewMode !== 'split'}>
+            {#key selectedNote}
+              <Editor
+                path={selectedNote}
+                mode={viewMode}
+                fileType={getFileType()}
+                onStateChange={(info) => editorState = info}
+              />
+            {/key}
+          </div>
         {:else}
           <div class="placeholder">选择一篇笔记开始编辑</div>
         {/if}
@@ -132,13 +159,26 @@
   .editor-area {
     flex: 1;
     display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .editor-header {
+    display: flex;
     align-items: center;
     justify-content: center;
-    color: #B0B0B0;
-    font-size: 14px;
+    padding: 8px;
+    border-bottom: 1px solid #EBE8E0;
+    background: #FAF8F4;
+  }
+  .editor-body {
+    flex: 1;
     overflow: hidden;
   }
   .placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
     color: #B0B0B0;
     font-size: 14px;
   }

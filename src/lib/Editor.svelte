@@ -3,11 +3,16 @@
   import { invoke } from '@tauri-apps/api/core';
   import { EditorView, basicSetup } from 'codemirror';
   import { EditorState } from '@codemirror/state';
+  import { markdown } from '@codemirror/lang-markdown';
   import type { EditorStateInfo } from './types';
+  import type { ViewMode } from './types';
 
-  let { path, onStateChange }: {
+  let { path, mode = 'edit', fileType = 'txt', onStateChange, onViewModeChange }: {
     path: string;
+    mode?: ViewMode;
+    fileType?: 'md' | 'txt';
     onStateChange?: (info: EditorStateInfo) => void;
+    onViewModeChange?: (mode: ViewMode) => void;
   } = $props();
 
   let editorView: EditorView;
@@ -53,10 +58,13 @@
       console.error('Failed to load file:', e);
     }
 
+    const languageExt = fileType === 'md' ? markdown() : [];
+
     const state = EditorState.create({
       doc: content,
       extensions: [
         basicSetup,
+        languageExt,
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
             scheduleSave(update.view);

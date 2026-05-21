@@ -7,6 +7,8 @@ export interface NoteInfo {
   first_line: string;
 }
 
+export type ViewMode = 'edit' | 'split' | 'preview';
+
 export interface EditorStateInfo {
   line: number;
   col: number;

@@ -170,6 +170,14 @@ fn copy_file(src: String, dest: String) -> Result<(), String> {
     Ok(())
 }
 
+#[tauri::command]
+fn open_file_dialog() -> Result<Option<String>, String> {
+    let file = rfd::FileDialog::new()
+        .add_filter("Text & Markdown", &["txt", "md"])
+        .pick_file();
+    Ok(file.map(|p| p.to_string_lossy().to_string()))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -185,6 +193,7 @@ pub fn run() {
             delete_file,
             rename_file,
             copy_file,
+            open_file_dialog,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

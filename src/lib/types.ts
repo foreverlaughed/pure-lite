@@ -5,6 +5,7 @@ export interface NoteInfo {
   modified_at: number;
   word_count: number;
   first_line: string;
+  isExternal?: boolean;
 }
 
 export type ViewMode = 'edit' | 'split' | 'preview';

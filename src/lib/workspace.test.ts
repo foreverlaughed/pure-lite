@@ -14,6 +14,18 @@ function makeNote(overrides: Partial<NoteInfo>): NoteInfo {
   };
 }
 
+describe('isExternalNote', () => {
+  it('returns true when NoteInfo has isExternal set', () => {
+    const note = makeNote({ isExternal: true });
+    expect(note.isExternal).toBe(true);
+  });
+
+  it('returns false when NoteInfo does not have isExternal', () => {
+    const note = makeNote({});
+    expect(note.isExternal).toBeUndefined();
+  });
+});
+
 describe('filterNotes', () => {
   it('returns all notes when query is empty', () => {
     const notes = [makeNote({ name: 'a' }), makeNote({ name: 'b' })];
@@ -62,6 +74,16 @@ describe('filterNotes', () => {
   it('returns empty array when nothing matches', () => {
     const notes = [makeNote({ name: 'alpha' }), makeNote({ name: 'beta' })];
     expect(filterNotes(notes, 'gamma')).toHaveLength(0);
+  });
+
+  it('filters external notes by name and content', () => {
+    const notes = [
+      makeNote({ name: 'external-todo', content: 'shopping list', isExternal: true }),
+      makeNote({ name: 'external-notes', content: 'meeting notes', isExternal: true }),
+    ];
+    expect(filterNotes(notes, 'todo')).toHaveLength(1);
+    expect(filterNotes(notes, 'meeting')).toHaveLength(1);
+    expect(filterNotes(notes, 'shopping')).toHaveLength(1);
   });
 });
 

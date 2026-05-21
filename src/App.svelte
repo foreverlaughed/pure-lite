@@ -26,8 +26,14 @@
   let previewHtml = $derived(renderMarkdown(editorContent, getFileType()));
 
   let previewTimer: ReturnType<typeof setTimeout> | null = null;
+  let isFirstContentUpdate = true;
 
   function handleContentChange(content: string) {
+    if (isFirstContentUpdate) {
+      isFirstContentUpdate = false;
+      editorContent = content;
+      return;
+    }
     if (previewTimer) clearTimeout(previewTimer);
     previewTimer = setTimeout(() => {
       editorContent = content;
@@ -90,6 +96,7 @@
   function handleNoteSelect(path: string) {
     selectedNote = path;
     editorState = null;
+    isFirstContentUpdate = true;
     const ext = path.endsWith('.md') ? 'md' : 'txt';
     viewMode = getDefaultMode(ext);
   }
@@ -114,6 +121,7 @@
       await loadNotes();
       selectedNote = fullPath;
       editorState = null;
+      isFirstContentUpdate = true;
     } catch (e) {
       console.error('Failed to create new note:', e);
     }

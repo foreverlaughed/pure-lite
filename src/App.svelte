@@ -78,7 +78,8 @@
     if (!workspacePath) return;
     const existingNames = notes.map((n) => n.path.replace(/^.*[\\/]/, ''));
     const noteName = generateNoteName(existingNames, type);
-    const fullPath = `${workspacePath}/${noteName}`;
+    const sep = workspacePath.includes('\\') ? '\\' : '/';
+    const fullPath = `${workspacePath}${sep}${noteName}`;
     try {
       await invoke('write_local_file', { path: fullPath, content: '' });
       await loadNotes();

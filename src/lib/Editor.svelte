@@ -7,12 +7,13 @@
   import type { EditorStateInfo } from './types';
   import type { ViewMode } from './types';
 
-  let { path, mode = 'edit', fileType = 'txt', onStateChange, onContentChange }: {
+  let { path, mode = 'edit', fileType = 'txt', onStateChange, onContentChange, onRegisterForceSave }: {
     path: string;
     mode?: ViewMode;
     fileType?: 'md' | 'txt';
     onStateChange?: (info: EditorStateInfo) => void;
     onContentChange?: (content: string) => void;
+    onRegisterForceSave?: (fn: () => void) => void;
   } = $props();
 
   let editorView: EditorView;
@@ -47,6 +48,16 @@
       await invoke('write_local_file', { path, content });
     } catch (e) {
       console.error('Auto-save failed:', e);
+    }
+  }
+
+  async function forceSave() {
+    if (!editorView) return;
+    const content = editorView.state.doc.toString();
+    try {
+      await invoke('write_local_file', { path, content });
+    } catch (e) {
+      console.error('Force save failed:', e);
     }
   }
 
@@ -87,6 +98,7 @@
 
     onContentChange?.(content);
     updateInfo(editorView);
+    onRegisterForceSave?.(forceSave);
   });
 
   onDestroy(() => {

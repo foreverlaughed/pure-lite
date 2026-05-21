@@ -3,11 +3,13 @@
   import { filterNotes } from './workspace';
   import NoteCard from './NoteCard.svelte';
   import ContextMenu from './ContextMenu.svelte';
+  import { invoke } from '@tauri-apps/api/core';
 
-  let { notes, externalNotes = [], selectedNote, onNoteSelect, onNewNote, onOpenFile, onImportExternal, onDismissExternal, onRename, onDelete }: {
+  let { notes, externalNotes = [], selectedNote, workspacePath = '', onNoteSelect, onNewNote, onOpenFile, onImportExternal, onDismissExternal, onRename, onDelete }: {
     notes: NoteInfo[];
     externalNotes?: NoteInfo[];
     selectedNote: string | null;
+    workspacePath?: string;
     onNoteSelect: (path: string) => void;
     onNewNote: (type: 'md' | 'txt') => void;
     onOpenFile: () => void;
@@ -61,9 +63,49 @@
     renamingPath = null;
     onRename?.(oldPath, newStem);
   }
+
+  let dragOver = $state(false);
+
+  function handleDragOver(e: DragEvent) {
+    e.preventDefault();
+    dragOver = true;
+  }
+
+  function handleDragLeave() {
+    dragOver = false;
+  }
+
+  async function handleDrop(e: DragEvent) {
+    e.preventDefault();
+    dragOver = false;
+    const files = Array.from(e.dataTransfer?.files || []);
+    const textMdFiles = files.filter(f => f.name.endsWith('.txt') || f.name.endsWith('.md'));
+    if (textMdFiles.length === 0) return;
+    let lastPath = '';
+    for (const file of textMdFiles) {
+      try {
+        const content = await file.text();
+        const sep = workspacePath.includes('\\') ? '\\' : '/';
+        const destPath = `${workspacePath}${sep}${file.name}`;
+        await invoke('write_local_file', { path: destPath, content });
+        lastPath = destPath;
+      } catch (e) {
+        console.error('Drop import failed:', e);
+      }
+    }
+    window.dispatchEvent(new CustomEvent('sujian:notes-imported'));
+    if (lastPath) {
+      onNoteSelect(lastPath);
+    }
+  }
 </script>
 
-<aside>
+<aside
+  class:drop-target={dragOver}
+  ondragover={handleDragOver}
+  ondragleave={handleDragLeave}
+  ondrop={handleDrop}
+>
   <div class="sidebar-header">
     <div class="new-note-wrapper">
       <button class="new-note-btn" onclick={() => showNewNoteMenu = !showNewNoteMenu}>
@@ -154,6 +196,12 @@
     flex-direction: column;
     border-right: 1px solid #EBE8E0;
     overflow: hidden;
+    transition: background-color 0.15s;
+  }
+  aside.drop-target {
+    background-color: #EDE8DE;
+    outline: 2px dashed #C0B8A8;
+    outline-offset: -2px;
   }
   .sidebar-header {
     padding: 10px 12px 0;

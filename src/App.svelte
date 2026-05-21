@@ -10,7 +10,10 @@
   import { renderMarkdown } from './lib/markdown-renderer';
   import { sortNotes } from './lib/workspace';
   import { generateNoteName, getNoteExtension, getNoteDir } from './lib/note-utils';
-  import { getDefaultMode } from './lib/view-mode';
+  import { getDefaultMode, getAvailableModes } from './lib/view-mode';
+  import { getCurrentWindow, LogicalPosition, LogicalSize } from '@tauri-apps/api/window';
+  import { loadSession, saveSession, saveWindowState, loadWindowState } from './lib/session';
+  import { createFileConflictWatcher } from './lib/file-conflict';
   import type { NoteInfo, EditorStateInfo } from './lib/types';
   import type { ViewMode } from './lib/types';
 
@@ -28,8 +31,13 @@
 
   let previewTimer: ReturnType<typeof setTimeout> | null = null;
   let isFirstContentUpdate = true;
+  let forceSaveEditor: (() => void) | null = null;
+  let editorDragOver = $state(false);
+  let conflictDialog = $state<{ path: string; resolve: (choice: 'reload' | 'keep') => void } | null>(null);
+  let latestContent = $state('');
 
   function handleContentChange(content: string) {
+    latestContent = content;
     if (isFirstContentUpdate) {
       isFirstContentUpdate = false;
       editorContent = content;
@@ -41,15 +49,53 @@
     }, 150);
   }
 
+  const conflictWatcher = createFileConflictWatcher((path, resolve) => {
+    conflictDialog = { path, resolve };
+  });
+
   onMount(async () => {
-    const saved = localStorage.getItem('workspace-path');
-    if (saved) {
-      workspacePath = saved;
+    const session = loadSession();
+    if (session.workspacePath) {
+      workspacePath = session.workspacePath;
       await loadNotes();
+      if (session.lastNote && notes.some(n => n.path === session.lastNote)) {
+        selectedNote = session.lastNote;
+        editorState = null;
+        isFirstContentUpdate = true;
+        const ext = session.lastNote.endsWith('.md') ? 'md' : 'txt';
+        viewMode = getDefaultMode(ext);
+      }
     } else {
       needsSetup = true;
       loading = false;
     }
+
+    try {
+      const winState = loadWindowState();
+      if (winState) {
+        const win = getCurrentWindow();
+        await win.setPosition(new LogicalPosition(winState.x, winState.y));
+        await win.setSize(new LogicalSize(winState.width, winState.height));
+      }
+    } catch (e) {
+      console.error('Failed to restore window state:', e);
+    }
+
+    try {
+      const win = getCurrentWindow();
+      win.onCloseRequested(async () => {
+        await persistWindowState();
+      });
+    } catch {
+    }
+
+    window.addEventListener('sujian:notes-imported', () => { loadNotes(); });
+    window.addEventListener('sujian:force-reload', (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.path && selectedNote === detail.path) {
+        handleReloadCurrentNote();
+      }
+    });
   });
 
   async function loadNotes() {
@@ -89,7 +135,7 @@
 
   async function handleSetup(path: string) {
     workspacePath = path;
-    localStorage.setItem('workspace-path', path);
+    saveSession({ lastNote: null, workspacePath: path });
     needsSetup = false;
     await loadNotes();
   }
@@ -100,15 +146,80 @@
     isFirstContentUpdate = true;
     const ext = path.endsWith('.md') ? 'md' : 'txt';
     viewMode = getDefaultMode(ext);
+    saveSession({ lastNote: path, workspacePath });
+    conflictWatcher.watch(path);
   }
 
   function handleViewModeChange(mode: ViewMode) {
     viewMode = mode;
   }
 
+  function handleRegisterForceSave(fn: () => void) {
+    forceSaveEditor = fn;
+  }
+
+  function handleForceSave() {
+    if (forceSaveEditor) {
+      forceSaveEditor();
+      conflictWatcher.markSafe();
+    }
+  }
+
+  function handleCycleViewMode() {
+    if (getFileType() !== 'md') return;
+    const modes = getAvailableModes('md');
+    const idx = modes.indexOf(viewMode);
+    viewMode = modes[(idx + 1) % modes.length];
+  }
+
+  function handleKeydown(e: KeyboardEvent) {
+    if (e.ctrlKey && e.key === 'n') {
+      e.preventDefault();
+      handleNewNote('md');
+    }
+    if (e.ctrlKey && e.key === 's') {
+      e.preventDefault();
+      handleForceSave();
+    }
+    if (e.ctrlKey && e.key === 'Tab') {
+      e.preventDefault();
+      handleCycleViewMode();
+    }
+  }
+
+  function handleConflictChoice(choice: 'reload' | 'keep') {
+    if (!conflictDialog) return;
+    conflictDialog.resolve(choice);
+    conflictDialog = null;
+    if (choice === 'reload') {
+      handleReloadCurrentNote();
+    }
+  }
+
+  async function handleReloadCurrentNote() {
+    if (!selectedNote) return;
+    try {
+      const content = await invoke<string>('read_local_file', { path: selectedNote });
+      latestContent = content;
+      editorContent = content;
+      isFirstContentUpdate = true;
+    } catch (e) {
+      console.error('Failed to reload file:', e);
+    }
+  }
+
+  async function persistWindowState() {
+    try {
+      const win = getCurrentWindow();
+      const pos = await win.outerPosition();
+      const size = await win.outerSize();
+      saveWindowState({ x: pos.x, y: pos.y, width: size.width, height: size.height });
+    } catch {
+    }
+  }
+
   function getFileType(): 'md' | 'txt' {
-    if (!selectedNote) return 'txt';
-    return selectedNote.endsWith('.md') ? 'md' : 'txt';
+    return selectedNote?.endsWith('.md') ? 'md' : 'txt';
   }
 
   async function handleNewNote(type: 'md' | 'txt') {
@@ -146,36 +257,6 @@
     }
   }
 
-  async function handleRename(oldPath: string, newStem: string) {
-    if (!workspacePath) return;
-    const ext = getNoteExtension(oldPath);
-    const dir = getNoteDir(oldPath);
-    const sep = oldPath.includes('\\') ? '\\' : '/';
-    const newPath = `${dir}${sep}${newStem}${ext}`;
-    try {
-      await invoke('rename_file', { oldPath, newPath });
-      await loadNotes();
-      if (selectedNote === oldPath) {
-        selectedNote = newPath;
-      }
-    } catch (e) {
-      console.error('Failed to rename file:', e);
-    }
-  }
-
-  async function handleDelete(path: string) {
-    if (!confirm('确定要删除此笔记吗？')) return;
-    try {
-      await invoke('delete_file', { path });
-      if (selectedNote === path) {
-        selectedNote = null;
-      }
-      await loadNotes();
-    } catch (e) {
-      console.error('Failed to delete file:', e);
-    }
-  }
-
   async function handleImportExternal(path: string) {
     if (!workspacePath) return;
     const fileName = path.replace(/^.*[\\/]/, '');
@@ -183,13 +264,13 @@
     const destPath = `${workspacePath}${sep}${fileName}`;
     try {
       await invoke('copy_file', { src: path, dest: destPath });
-      await loadNotes();
       externalNotes = externalNotes.filter(n => n.path !== path);
-      if (selectedNote === path) {
-        selectedNote = destPath;
-      }
+      await loadNotes();
+      selectedNote = destPath;
+      editorState = null;
+      isFirstContentUpdate = true;
     } catch (e) {
-      console.error('Failed to import file:', e);
+      console.error('Failed to import external file:', e);
     }
   }
 
@@ -197,6 +278,73 @@
     externalNotes = externalNotes.filter(n => n.path !== path);
     if (selectedNote === path) {
       selectedNote = null;
+      editorState = null;
+    }
+  }
+
+  async function handleRename(oldPath: string, newName: string) {
+    if (!workspacePath) return;
+    const dir = getNoteDir(oldPath);
+    const ext = getNoteExtension(oldPath);
+    const sep = workspacePath.includes('\\') ? '\\' : '/';
+    const newPath = `${dir}${sep}${newName}${ext}`;
+    try {
+      await invoke('rename_file', { oldPath, newPath });
+      if (selectedNote === oldPath) {
+        selectedNote = newPath;
+      }
+      await loadNotes();
+    } catch (e) {
+      console.error('Failed to rename file:', e);
+    }
+  }
+
+  async function handleDelete(path: string) {
+    if (!confirm('确定要删除这篇笔记吗？')) return;
+    try {
+      await invoke('delete_file', { path });
+      if (selectedNote === path) {
+        selectedNote = null;
+        editorState = null;
+      }
+      await loadNotes();
+    } catch (e) {
+      console.error('Failed to delete file:', e);
+    }
+  }
+
+  async function handleEditorDrop(e: DragEvent) {
+    e.preventDefault();
+    editorDragOver = false;
+    const files = e.dataTransfer?.files;
+    if (!files) return;
+    for (const file of Array.from(files)) {
+      const path = (file as any).path;
+      if (!path) continue;
+      if (!path.endsWith('.txt') && !path.endsWith('.md')) continue;
+      try {
+        const content = await invoke<string>('read_local_file', { path });
+        const name = path.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '');
+        const ext = path.endsWith('.md') ? 'md' : 'txt';
+        const lines = content.split('\n');
+        const firstLine = lines.find(l => l.trim()) || '';
+        const wordCount = content.split(/\s+/).filter(w => w).length;
+        const externalNote: NoteInfo = {
+          path,
+          name,
+          content,
+          modified_at: Math.floor(Date.now() / 1000),
+          word_count: wordCount,
+          first_line: firstLine,
+          isExternal: true,
+        };
+        externalNotes = [...externalNotes, externalNote];
+        selectedNote = path;
+        editorState = null;
+        isFirstContentUpdate = true;
+      } catch (e) {
+        console.error('Failed to open dropped file:', e);
+      }
     }
   }
 </script>
@@ -214,6 +362,7 @@
       {notes}
       {externalNotes}
       {selectedNote}
+      workspacePath={workspacePath ?? undefined}
       onNoteSelect={handleNoteSelect}
       onNewNote={handleNewNote}
       onOpenFile={handleOpenExternalFile}
@@ -222,8 +371,12 @@
       onRename={handleRename}
       onDelete={handleDelete}
     />
-    <div class="editor-panel">
-      <main class="editor-area">
+    <div class="editor-panel" class:drop-target={editorDragOver}>
+      <main class="editor-area"
+        ondragover={(e) => { e.preventDefault(); editorDragOver = true; }}
+        ondragleave={() => editorDragOver = false}
+        ondrop={handleEditorDrop}
+      >
         {#if selectedNote}
           <div class="editor-header">
             <ViewModeSwitcher
@@ -244,6 +397,7 @@
                     fileType={getFileType()}
                     onStateChange={(info) => editorState = info}
                     onContentChange={handleContentChange}
+                    onRegisterForceSave={handleRegisterForceSave}
                   />
                 </div>
                 <div class="split-pane pane-preview">
@@ -258,6 +412,7 @@
                   fileType={getFileType()}
                   onStateChange={(info) => editorState = info}
                   onContentChange={handleContentChange}
+                  onRegisterForceSave={handleRegisterForceSave}
                 />
               {/key}
             {/if}
@@ -270,6 +425,21 @@
     </div>
   </div>
 {/if}
+
+{#if conflictDialog}
+  <div class="dialog-overlay" onclick={() => handleConflictChoice('keep')}>
+    <div class="dialog" onclick={(e) => e.stopPropagation()}>
+      <p class="dialog-title">文件已被外部修改</p>
+      <p class="dialog-message">"{conflictDialog.path.replace(/^.*[\\/]/, '')}" 已被其他程序修改。</p>
+      <div class="dialog-actions">
+        <button class="dialog-btn primary" onclick={() => handleConflictChoice('reload')}>重新加载</button>
+        <button class="dialog-btn" onclick={() => handleConflictChoice('keep')}>保留我的版本</button>
+      </div>
+    </div>
+  </div>
+{/if}
+
+<svelte:window onkeydown={handleKeydown} />
 
 <style>
   .app-layout {
@@ -312,6 +482,10 @@
   .pane-editor {
     border-right: 1px solid #EBE8E0;
   }
+  .editor-panel.drop-target {
+    outline: 2px dashed #C0B8A8;
+    outline-offset: -2px;
+  }
   .placeholder {
     display: flex;
     align-items: center;
@@ -319,6 +493,66 @@
     flex: 1;
     color: #B0B0B0;
     font-size: 14px;
+  }
+  .dialog-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+  }
+  .dialog {
+    background: #FAF8F4;
+    border: 1px solid #EBE8E0;
+    border-radius: 8px;
+    padding: 24px;
+    min-width: 360px;
+    max-width: 440px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  }
+  .dialog-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #2D2D2D;
+    margin: 0 0 8px;
+  }
+  .dialog-message {
+    font-size: 14px;
+    color: #6B6B6B;
+    margin: 0 0 20px;
+    line-height: 1.5;
+  }
+  .dialog-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+  .dialog-btn {
+    padding: 8px 16px;
+    border: 1px solid #D8D4CC;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    background: #FFFFFF;
+    color: #2D2D2D;
+    transition: background-color 0.1s;
+  }
+  .dialog-btn:hover {
+    background: #F3EFE9;
+  }
+  .dialog-btn.primary {
+    background: #2D2D2D;
+    color: #FBF9F6;
+    border: none;
+  }
+  .dialog-btn.primary:hover {
+    background: #404040;
   }
   .loading-screen {
     display: flex;

@@ -1,29 +1,29 @@
-# Domain Docs
+# 领域文档
 
-## Before exploring, read these
+## 探索前，请先阅读
 
-- **`CONTEXT.md`** at the repo root
-- **`docs/adr/`** — read ADRs relevant to the area you're working on
+- **`CONTEXT.md`** — 仓库根目录
+- **`docs/adr/`** — 阅读与你工作区域相关的架构决策记录
 
-If any of these files don't exist, proceed silently. Don't flag their absence.
+如果这些文件不存在，静默继续。不要标记它们的缺失。
 
-## File structure
+## 文件结构
 
-Single-context repo (most repos):
+单上下文仓库（大多数仓库）：
 
 ```
 /
 ├── CONTEXT.md
 ├── docs/adr/
-│   ├── 0001-event-sourced-orders.md
-│   └── 0002-postgres-for-write-model.md
+│   ├── 0001-事件溯源订单.md
+│   └── 0002-用于写模型的PostgreSQL.md
 └── src/
 ```
 
-## Use the glossary's vocabulary
+## 使用术语表的词汇
 
-When your output names a domain concept, use the term as defined in `CONTEXT.md`.
+当你的输出命名领域概念时，使用 `CONTEXT.md` 中定义的术语。
 
-## Flag ADR conflicts
+## 标记 ADR 冲突
 
-If your output contradicts an existing ADR, surface it explicitly.
+如果你的输出与现有 ADR 矛盾，请明确指出。

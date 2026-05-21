@@ -1,3 +1,32 @@
-# ADR-0001: Full Markdown rendering scope (Mermaid + KaTeX included)
+# ADR-0001: Markdown 渲染范围（包含 Mermaid 和 KaTeX）
 
-SuJian is positioned as a lightweight text editor, which normally would suggest minimal dependencies. However, the user base primarily writes `.md` notes and expects a complete writing experience — including diagrams and math. The trade-off is bundle size vs. feature completeness. SuJian includes Mermaid (diagrams) and KaTeX (math formulas) to provide this experience without requiring external services or network requests. Images from remote URLs are downgraded to alt text to preserve the zero-network policy. The bundle size target is relaxed from a strict "<5MB" to "as small as reasonable within this scope."
+## 状态
+
+已接受
+
+## 背景
+
+素简定位为轻量文本编辑器，这通常意味着最小化依赖。然而，用户群体主要编写 `.md` 笔记，期望完整的写作体验——包括图表和数学公式。
+
+## 决策
+
+权衡包体积与功能完整性，素简包含 Mermaid（图表）和 KaTeX（数学公式）以提供完整体验，无需外部服务或网络请求。远程 URL 的图片降级为替代文本以保持零网络策略。
+
+## 理由
+
+- 用户群体明确需要图表和数学公式功能
+- 客户端渲染避免了网络依赖，符合隐私优先原则
+- 懒加载策略将初始包体积影响降到最低
+- 包体积目标从严格的 "<5MB" 放宽为"在合理范围内尽可能小"
+
+## 后果
+
+### 正面
+- 完整的 Markdown 写作体验
+- 零网络请求，完全离线可用
+- 用户无需额外配置即可使用图表和公式
+
+### 负面
+- 包体积增加（KaTeX ~259KB，Mermaid ~635KB）
+- 需要维护额外的依赖
+- 首次加载图表/公式时有短暂延迟（懒加载）

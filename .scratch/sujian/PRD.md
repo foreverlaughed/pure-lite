@@ -1,41 +1,41 @@
 # 素简 (SuJian) — 轻量文本编辑器
 
-## Problem Statement
+## 问题陈述
 
 现有文本编辑器要么功能臃肿（VS Code、Typora），要么视觉冰冷（Notepad++、Sublime Text 默认主题）。用户需要一个**毫秒级启动、视觉温润如纸、隐私优先**的 `.txt`/`.md` 双模编辑器，既能写纯文本，也能享受完整的 Markdown 写作体验（含图表和数学公式），且零网络请求。
 
-## Solution
+## 解决方案
 
 素简——基于 Tauri + Svelte + CodeMirror 6 的本地文本编辑器。工作区管理模式，暖色调纸质感 UI，支持纯文本和 Markdown 双模自适应。Markdown 笔记提供源码编辑、分栏对照、全屏预览三种视图，内置 Mermaid 图表和 KaTeX 数学公式渲染。
 
-## User Stories
+## 用户故事
 
-1. As a writer, I want to open a folder as my workspace, so that all my notes are organized in one place
-2. As a writer, I want to see all my notes listed in a sidebar, so that I can quickly find and switch between them
-3. As a writer, I want to search notes by title and content, so that I can find what I need even in a large collection
-4. As a writer, I want to create new notes in both `.md` and `.txt` format, so that I can choose the appropriate format for each piece
-5. As a writer, I want to edit `.txt` files in a clean plain-text editor, so that I can write without any formatting distractions
-6. As a writer, I want to edit `.md` files with syntax highlighting, so that I can see the structure of my markup clearly
-7. As a writer, I want to preview my Markdown rendered in real time (split view), so that I can see how it will look as I type
-8. As a writer, I want a full-screen preview mode for Markdown, so that I can read the final result without editor clutter
-9. As a writer, I want to write Mermaid diagrams in my notes, so that I can include flowcharts and sequence diagrams
-10. As a writer, I want to write LaTeX math formulas in my notes, so that I can include mathematical notation
-11. As a writer, I want my changes saved automatically, so that I never lose work
-12. As a writer, I want to open `.txt`/`.md` files from anywhere on my system, so that I can edit files outside my workspace
-13. As a writer, I want to import external files into my workspace, so that I can organize scattered documents
-14. As a writer, I want to rename and delete notes, so that I can keep my workspace organized
-15. As a writer, I want a warm paper-like visual design, so that the editor feels comfortable during long writing sessions
-16. As a writer, I want the app to remember my last note and window position, so that I can pick up where I left off
-17. As a writer, I want to drag and drop files into the app, so that I can open or import notes quickly
-18. As a writer, I want keyboard shortcuts for common actions, so that I can work efficiently
-19. As a writer, I want to be warned if a file changes externally, so that I don't accidentally overwrite someone else's edits
+1. 作为写作者，我希望能打开一个文件夹作为工作区，让所有笔记井然有序
+2. 作为写作者，我希望在侧边栏看到所有笔记列表，以便快速查找和切换
+3. 作为写作者，我希望能按标题和内容搜索笔记，即使在大量笔记中也能找到所需
+4. 作为写作者，我希望能创建 `.md` 和 `.txt` 两种格式的新笔记，根据不同场景选择
+5. 作为写作者，我希望在简洁的纯文本编辑器中编辑 `.txt` 文件，无格式干扰
+6. 作为写作者，我希望编辑 `.md` 文件时有语法高亮，清晰看到标记结构
+7. 作为写作者，我希望实时预览 Markdown 渲染效果（分栏模式），边写边看
+8. 作为写作者，我希望有全屏预览模式，无编辑器干扰地阅读最终效果
+9. 作为写作者，我希望在笔记中绘制 Mermaid 图表，包含流程图和序列图
+10. 作为写作者，我希望在笔记中编写 LaTeX 数学公式，包含数学符号
+11. 作为写作者，我希望更改自动保存，永不丢失工作
+12. 作为写作者，我希望能打开系统中任意位置的 `.txt`/`.md` 文件
+13. 作为写作者，我希望能将外部文件导入工作区，整理分散的文档
+14. 作为写作者，我希望能重命名和删除笔记，保持工作区整洁
+15. 作为写作者，我希望有温暖的纸质感视觉设计，长时间写作感到舒适
+16. 作为写作者，我希望应用记住上次的笔记和窗口位置，继续之前的工作
+17. 作为写作者，我希望能拖放文件到应用中，快速打开或导入笔记
+18. 作为写作者，我希望有常用操作的快捷键，高效工作
+19. 作为写作者，我希望文件被外部修改时收到警告，避免意外覆盖他人编辑
 
-## Out of Scope
+## 不在范围内
 
-- Cloud sync / multi-device support
-- Plugins / extensions
-- Tab-based multi-document editing (single-document only)
-- WYSIWYG formatting toolbar
-- Non-UTF-8 encoding support
-- Remote image fetching
-- Print / PDF export
+- 云同步 / 多设备支持
+- 插件 / 扩展
+- 标签页式多文档编辑（仅单文档）
+- 所见即所得格式化工具栏
+- 非 UTF-8 编码支持
+- 远程图片获取
+- 打印 / PDF 导出

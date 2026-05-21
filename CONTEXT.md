@@ -1,63 +1,63 @@
 # 素简 (SuJian)
 
-A lightweight local-first text editor for `.txt` and `.md` files with a warm, paper-like visual design.
+一款极致轻量、毫秒级启动、视觉温润如纸的本地 `.txt`/`.md` 双模文本编辑器。
 
-## Language
+## 领域术语
 
-**Note**:
-A single text unit managed by SuJian, either `.txt` or `.md`. Notes are the atomic unit of the user's work. The term "file" is reserved for the OS-level concept (path, encoding, byte size).
-_Avoid_: File (when referring to a note), document
+**笔记 (Note)**：
+素简管理的原子单位，可以是 `.txt` 或 `.md` 文件。笔记是用户工作的基本单元。保留"文件"一词用于操作系统层面的概念（路径、编码、字节大小）。
+_避免使用_：文件（指代笔记时）、文档
 
-**Workspace**:
-The designated root directory containing notes that SuJian manages. Notes created inside SuJian ("新建笔记") are placed here. The sidebar lists all `.txt`/`.md` files under this directory.
-_Avoid_: Root folder, notebook
+**工作区 (Workspace)**：
+用户指定的根目录，素简管理的所有笔记都存放于此。在素简中创建的笔记（"新建笔记"）都放置在此目录下。侧边栏列出该目录下的所有 `.txt`/`.md` 文件。
+_避免使用_：根目录、笔记本
 
-**External Note**:
-A `.txt` or `.md` file opened from outside the workspace. SuJian saves it back to its original path — the workspace does not own it. External notes appear in the sidebar under a separate "打开的文件" section during the current session only.
+**外部笔记 (External Note)**：
+从工作区外部打开的 `.txt`/`.md` 文件。素简将其保存回原始路径——工作区不拥有它。外部笔记在当前会话期间显示在侧边栏的"打开的文件"区域。
 
-**Import**:
-The action of copying an external `.md` or `.txt` file into the workspace. Distinguished from "open" — importing creates a workspace-owned copy; opening edits the file in place.
+**导入 (Import)**：
+将外部 `.md` 或 `.txt` 文件复制到工作区的操作。与"打开"不同——导入创建一个工作区拥有的副本；打开则直接编辑原文件。
 
-**Delete (workspace note)**:
-Removes a workspace note from disk (to recycle bin). Available via right-click context menu.
+**删除 (Delete)**：
+将工作区笔记从磁盘移除（移至回收站）。通过右键上下文菜单访问。
 
-**Dismiss (external note)**:
-Removes an external note from the sidebar without touching the source file. Available via right-click context menu.
+**移除 (Dismiss)**：
+从侧边栏移除外部笔记，不接触源文件。通过右键上下文菜单访问。
 
-**Rename**:
-Changes a workspace note's filename. Only applicable to workspace notes. Accessible via right-click context menu or slow-double-click on the title.
+**重命名 (Rename)**：
+更改工作区笔记的文件名。仅适用于工作区笔记。可通过右键上下文菜单或慢速双击标题访问。
 
-**Markdown note**:
-A note with a `.md` extension. Supports full CommonMark spec plus: code blocks with syntax highlighting, task lists, Mermaid diagrams, and LaTeX math (via KaTeX). Provides three view modes: edit (full-screen source), split (split: source left, live preview right — the default), and preview (full-screen rendered). Images with local file paths are embedded in the preview; remote image URLs degrade to alt text — SuJian makes no network requests. No formatting toolbar; users type Markdown syntax directly.
-_Avoid_: MD file
+**Markdown 笔记**：
+扩展名为 `.md` 的笔记。支持完整的 CommonMark 规范，以及：带语法高亮的代码块、任务列表、Mermaid 图表、KaTeX 数学公式。提供三种视图模式：编辑（全屏源码）、分栏（左源码右预览）、预览（全屏渲染）。本地路径的图片嵌入预览；远程图片 URL 仅显示替代文本——素简不发起任何网络请求。无格式化工具栏，用户直接输入 Markdown 语法。
+_避免使用_：MD 文件
 
-**Plain-text note**:
-A note with a `.txt` extension. Treated as plain text with no formatting — always shown full-screen in a simple code editor view. Split/preview modes are unavailable.
-_Avoid_: Text file
+**纯文本笔记**：
+扩展名为 `.txt` 的笔记。作为纯文本处理，无格式化——始终以简单的代码编辑器视图全屏显示。分栏/预览模式不可用。
+_避免使用_：文本文件
 
-**Search**:
-The sidebar search box filters the visible note list in real time, matching against both title and body content.
+**搜索**：
+侧边栏搜索框实时过滤可见笔记列表，同时匹配标题和正文内容。
 
-**New note**:
-Creates a new untitled note in the workspace immediately and opens it for editing. A dropdown lets the user choose between Markdown (`.md`, default) and plain text (`.txt`). Auto-save writes to the workspace path without prompting.
+**新建笔记**：
+立即在工作区创建新的未命名笔记并打开编辑。下拉菜单让用户选择 Markdown（`.md`，默认）或纯文本（`.txt`）。自动保存直接写入工作区路径，无需确认。
 
-**Sort order**:
-Sidebar notes are ordered by last modified time, most recent first. Not configurable.
+**排序规则**：
+侧边栏笔记按最后修改时间排序，最近的在前。不可配置。
 
-**Welcome note**:
-A `欢迎使用素简.md` note automatically created in an empty workspace on first launch. Contains a brief introduction and usage tips.
+**欢迎笔记**：
+空工作区首次启动时自动创建的 `欢迎使用素简.md` 笔记。包含简介和使用提示。
 
-**File watch**:
-SuJian monitors the currently open note for external modifications. When detected, the user is prompted to reload or keep their version.
+**文件监听**：
+素简监听当前打开笔记的外部修改。检测到时，提示用户重新加载或保留其版本。
 
-**Encoding**:
-All notes are UTF-8. Non-UTF-8 files are rejected with a prompt asking the user to convert. No other encodings are supported.
+**编码**：
+所有笔记均为 UTF-8。非 UTF-8 文件会被拒绝，并提示用户转换。不支持其他编码。
 
-**Session state**:
-On restart, SuJian restores the last open note and the window position/size. Scroll position and cursor are not persisted.
+**会话状态**：
+重启时，素简恢复上次打开的笔记和窗口位置/大小。滚动位置和光标不会持久化。
 
-**Drop to open**:
-Dragging a `.txt`/`.md` file onto the editor area opens it (same as File > Open). Dragging onto the sidebar imports it (copies into the workspace).
+**拖放打开**：
+将 `.txt`/`.md` 文件拖到编辑器区域会打开它（等同于文件 > 打开）。拖到侧边栏会导入它（复制到工作区）。
 
-**Keyboard shortcuts**:
-`Ctrl+N` — new note. `Ctrl+S` — force save. `Ctrl+Tab` — cycle view modes (edit/split/preview, markdown only). CodeMirror handles undo/redo natively.
+**快捷键**：
+`Ctrl+N` — 新建笔记。`Ctrl+S` — 强制保存。`Ctrl+Tab` — 切换视图模式（仅 Markdown）。CodeMirror 原生支持撤销/重做。

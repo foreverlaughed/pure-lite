@@ -1,0 +1,3 @@
+# ADR-0001: Full Markdown rendering scope (Mermaid + KaTeX included)
+
+SuJian is positioned as a lightweight text editor, which normally would suggest minimal dependencies. However, the user base primarily writes `.md` notes and expects a complete writing experience — including diagrams and math. The trade-off is bundle size vs. feature completeness. SuJian includes Mermaid (diagrams) and KaTeX (math formulas) to provide this experience without requiring external services or network requests. Images from remote URLs are downgraded to alt text to preserve the zero-network policy. The bundle size target is relaxed from a strict "<5MB" to "as small as reasonable within this scope."

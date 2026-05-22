@@ -5,11 +5,12 @@
   import ContextMenu from './ContextMenu.svelte';
   import { invoke } from '@tauri-apps/api/core';
 
-  let { notes, externalNotes = [], selectedNote, workspacePath = '', onNoteSelect, onNewNote, onOpenFile, onImportExternal, onDismissExternal, onRename, onDelete }: {
+  let { notes, externalNotes = [], selectedNote, workspacePath = '', isCollapsed = false, onNoteSelect, onNewNote, onOpenFile, onImportExternal, onDismissExternal, onRename, onDelete, onExport }: {
     notes: NoteInfo[];
     externalNotes?: NoteInfo[];
     selectedNote: string | null;
     workspacePath?: string;
+    isCollapsed?: boolean;
     onNoteSelect: (path: string) => void;
     onNewNote: (type: 'md' | 'txt') => void;
     onOpenFile: () => void;
@@ -17,6 +18,7 @@
     onDismissExternal: (path: string) => void;
     onRename?: (oldPath: string, newStem: string) => void;
     onDelete?: (path: string) => void;
+    onExport?: (path: string) => void;
   } = $props();
 
   let searchQuery = $state('');
@@ -102,6 +104,7 @@
 
 <aside
   class:drop-target={dragOver}
+  class:collapsed={isCollapsed}
   ondragover={handleDragOver}
   ondragleave={handleDragLeave}
   ondrop={handleDrop}
@@ -176,6 +179,7 @@
           { label: '从列表移除', action: () => onDismissExternal(menu.path) },
         ]
       : [
+          { label: '导出', action: () => onExport?.(menu.path) },
           { label: '重命名', action: () => { renamingPath = menu.path; } },
           { label: '删除', action: () => onDelete?.(menu.path) },
         ]
@@ -196,7 +200,13 @@
     flex-direction: column;
     border-right: 1px solid #EBE8E0;
     overflow: hidden;
-    transition: background-color 0.15s;
+    transition: width 200ms ease, min-width 200ms ease, border-color 200ms ease, background-color 0.15s;
+  }
+  aside.collapsed {
+    width: 0;
+    min-width: 0;
+    border-right: none;
+    overflow: hidden;
   }
   aside.drop-target {
     background-color: #EDE8DE;

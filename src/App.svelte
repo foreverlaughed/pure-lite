@@ -422,7 +422,7 @@ import MarkdownRenderer from './lib/MarkdownRenderer.svelte';
       e.preventDefault();
       handleCycleViewMode();
     }
-    if (e.ctrlKey && e.key === 'b') {
+    if (e.ctrlKey && e.key === 'b' && viewMode !== 'wysiwyg') {
       e.preventDefault();
       handleToggleSidebar();
     }

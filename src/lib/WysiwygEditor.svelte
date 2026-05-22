@@ -8,6 +8,7 @@
   import type { EditorStateInfo } from './types';
   import type { ViewMode } from './types';
   import { wysiwygPlugin, wysiwygTheme } from './wysiwyg';
+  import { wysiwygKeymap } from './wysiwyg-keybindings';
   import { cursorSync } from './CursorSync';
   import { PRESET_FONTS } from './fonts';
 
@@ -91,6 +92,7 @@
         basicSetup,
         markdown(),
         wysiwygPlugin,
+        wysiwygKeymap,
         cursorSync(),
         wysiwygTheme(),
         fontCompartment.of(EditorView.theme({

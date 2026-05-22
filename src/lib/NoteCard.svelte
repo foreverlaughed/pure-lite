@@ -76,9 +76,23 @@
     onCancelRename?.();
   }
 
-  function formatDate(ts: number): string {
-    const d = new Date(ts * 1000);
-    return d.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
+  function formatRelativeTime(ts: number): string {
+    const now = Date.now() / 1000;
+    const diff = now - ts;
+
+    if (diff < 60) return '刚刚';
+    if (diff < 3600) return `${Math.floor(diff / 60)}分钟前`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)}小时前`;
+
+    const date = new Date(ts * 1000);
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    if (date.toDateString() === today.toDateString()) return '今天';
+    if (date.toDateString() === yesterday.toDateString()) return '昨天';
+
+    return date.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' });
   }
 
   let truncatedPreview = $derived(
@@ -118,7 +132,7 @@
     <div class="preview">{truncatedPreview}</div>
   {/if}
   <div class="meta">
-    <span class="date">{formatDate(note.modified_at)}</span>
+    <span class="date">{formatRelativeTime(note.modified_at)}</span>
     <span class="words">{note.word_count} 字</span>
   </div>
 </button>

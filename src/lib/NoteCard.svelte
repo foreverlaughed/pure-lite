@@ -89,6 +89,7 @@
 
   function handleContextMenu(e: MouseEvent) {
     e.preventDefault();
+    e.stopPropagation();
     onContextMenu?.(e, note.path);
   }
 </script>

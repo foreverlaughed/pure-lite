@@ -8,7 +8,7 @@ export interface NoteInfo {
   isExternal?: boolean;
 }
 
-export type ViewMode = 'edit' | 'split' | 'preview';
+export type ViewMode = 'edit' | 'split' | 'preview' | 'wysiwyg';
 
 export interface EditorStateInfo {
   line: number;

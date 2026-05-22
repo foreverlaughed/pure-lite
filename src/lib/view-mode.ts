@@ -4,10 +4,11 @@ const MODE_LABELS: Record<ViewMode, string> = {
   edit: '编辑',
   split: '分栏',
   preview: '预览',
+  wysiwyg: '写作',
 };
 
 export function getAvailableModes(fileType: 'md' | 'txt'): ViewMode[] {
-  if (fileType === 'md') return ['edit', 'split', 'preview'];
+  if (fileType === 'md') return ['edit', 'split', 'preview', 'wysiwyg'];
   return ['edit'];
 }
 

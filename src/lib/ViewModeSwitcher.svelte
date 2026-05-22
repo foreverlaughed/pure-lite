@@ -22,38 +22,23 @@
 </script>
 
 <div class="switcher">
-  <button
-    class="switcher-btn"
-    class:active={currentMode === 'edit'}
-    disabled={false}
-    onclick={() => handleClick('edit')}
-  >
-    {getModeLabel('edit')}
-  </button>
-  <button
-    class="switcher-btn"
-    class:active={currentMode === 'split'}
-    class:disabled={!modes.includes('split')}
-    disabled={!modes.includes('split')}
-    onclick={() => handleClick('split')}
-  >
-    {getModeLabel('split')}
-  </button>
-  <button
-    class="switcher-btn"
-    class:active={currentMode === 'preview'}
-    class:disabled={!modes.includes('preview')}
-    disabled={!modes.includes('preview')}
-    onclick={() => handleClick('preview')}
-  >
-    {getModeLabel('preview')}
-  </button>
+  {#each modes as mode}
+    <button
+      class="switcher-btn"
+      class:active={currentMode === mode}
+      class:disabled={!modes.includes(mode)}
+      disabled={!modes.includes(mode)}
+      onclick={() => handleClick(mode)}
+    >
+      {getModeLabel(mode)}
+    </button>
+  {/each}
 </div>
 
 <style>
   .switcher {
     display: inline-flex;
-    background: #F0ECE5;
+    background: var(--bg-hover);
     border-radius: 9999px;
     padding: 2px;
   }
@@ -62,14 +47,14 @@
     border: none;
     border-radius: 9999px;
     font-size: 12px;
-    color: #6B6B6B;
+    color: var(--text-secondary);
     cursor: pointer;
     background: transparent;
     transition: all 0.15s ease;
   }
   .switcher-btn.active {
-    background: white;
-    color: #2D2D2D;
+    background: var(--bg-editor);
+    color: var(--text-primary);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   }
   .switcher-btn.disabled {
@@ -77,6 +62,6 @@
     cursor: not-allowed;
   }
   .switcher-btn:not(.disabled):hover {
-    color: #2D2D2D;
+    color: var(--text-primary);
   }
 </style>

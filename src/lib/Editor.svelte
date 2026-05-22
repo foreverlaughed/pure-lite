@@ -7,12 +7,14 @@
   import { undo } from '@codemirror/commands';
   import type { EditorStateInfo } from './types';
   import type { ViewMode } from './types';
+  import { PRESET_FONTS } from './fonts';
 
-  let { path, mode = 'edit', fileType = 'txt', spellcheckEnabled = true, onStateChange, onContentChange, onRegisterForceSave, onSaved, onRegisterUndo }: {
+  let { path, mode = 'edit', fileType = 'txt', spellcheckEnabled = true, editorFont = 'JetBrains Mono', onStateChange, onContentChange, onRegisterForceSave, onSaved, onRegisterUndo }: {
     path: string;
     mode?: ViewMode;
     fileType?: 'md' | 'txt';
     spellcheckEnabled?: boolean;
+    editorFont?: string;
     onStateChange?: (info: EditorStateInfo) => void;
     onContentChange?: (content: string) => void;
     onRegisterForceSave?: (fn: () => void) => void;
@@ -22,8 +24,13 @@
 
   let editorView: EditorView;
   let editorElement: HTMLDivElement;
-  let saveTimer: ReturnType<typeof setTimeout> | null = null;
   let spellcheckCompartment = new Compartment();
+  let fontCompartment = new Compartment();
+
+  function getFontFamily(fontName: string): string {
+    const found = PRESET_FONTS.find(f => f.name === fontName)
+    return found?.family ?? "'JetBrains Mono', monospace"
+  }
 
   function updateInfo(view: EditorView) {
     const pos = view.state.selection.main.head;
@@ -38,23 +45,6 @@
       encoding: 'UTF-8',
       fileSize: bytes,
     });
-  }
-
-  function scheduleSave(view: EditorView) {
-    if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      saveContent(view);
-    }, 1500);
-  }
-
-  async function saveContent(view: EditorView) {
-    const content = view.state.doc.toString();
-    try {
-      await invoke('write_local_file', { path, content });
-      onSaved?.();
-    } catch (e) {
-      console.error('Auto-save failed:', e);
-    }
   }
 
   async function forceSave() {
@@ -93,7 +83,6 @@
           if (update.docChanged) {
             const content = update.view.state.doc.toString();
             onContentChange?.(content);
-            scheduleSave(update.view);
           }
           updateInfo(update.view);
         }),
@@ -101,6 +90,9 @@
           '&': { height: '100%' },
           '.cm-scroller': { overflow: 'auto' },
         }),
+        fontCompartment.of(EditorView.theme({
+          '&': { fontFamily: getFontFamily(editorFont) },
+        })),
         spellcheckCompartment.of(EditorView.contentAttributes.of({
           spellcheck: spellcheckEnabled ? 'true' : 'false',
         })),
@@ -130,8 +122,19 @@
     }
   });
 
+  $effect(() => {
+    if (editorView) {
+      editorView.dispatch({
+        effects: fontCompartment.reconfigure(
+          EditorView.theme({
+            '&': { fontFamily: getFontFamily(editorFont) },
+          })
+        ),
+      });
+    }
+  });
+
   onDestroy(() => {
-    if (saveTimer) clearTimeout(saveTimer);
     editorView?.destroy();
   });
 </script>
@@ -141,7 +144,6 @@
 <style>
   .editor-container {
     height: 100%;
-    overflow: hidden;
   }
   .editor-container :global(.cm-editor) {
     font-size: var(--editor-font-size);

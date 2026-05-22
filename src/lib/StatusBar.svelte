@@ -20,9 +20,9 @@
     justify-content: space-between;
     padding: 3px 12px;
     font-size: 11px;
-    color: #8B8B8B;
-    background-color: #F3EFE9;
-    border-top: 1px solid #EBE8E0;
+    color: var(--text-muted);
+    background-color: var(--bg-statusbar);
+    border-top: 1px solid var(--border-color);
     user-select: none;
   }
 </style>

@@ -1,6 +1,8 @@
 import { listen } from '@tauri-apps/api/event';
 import { invoke } from '@tauri-apps/api/core';
 
+const SAFE_WINDOW_MS = 500;
+
 export type ConflictChoice = 'reload' | 'keep';
 
 export interface FileConflictWatcher {
@@ -40,7 +42,7 @@ export function createFileConflictWatcher(
 
       onConflict(event.payload.path, (choice) => {
         if (choice === 'reload') {
-          window.dispatchEvent(new CustomEvent('sujian:force-reload', { detail: { path } }));
+          window.dispatchEvent(new CustomEvent('sujian:force-reload', { detail: { path: event.payload.path } }));
         }
       });
     });
@@ -56,7 +58,7 @@ export function createFileConflictWatcher(
     if (safeTimer) clearTimeout(safeTimer);
     safeTimer = setTimeout(() => {
       safeTimer = null;
-    }, 500);
+    }, SAFE_WINDOW_MS);
   }
 
   function unwatch() {

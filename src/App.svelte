@@ -3,11 +3,12 @@
   import { invoke } from '@tauri-apps/api/core';
   import TitleBar from './lib/TitleBar.svelte';
   import Sidebar from './lib/Sidebar.svelte';
-  import Editor from './lib/Editor.svelte';
-  import StatusBar from './lib/StatusBar.svelte';
-  import WelcomeScreen from './lib/WelcomeScreen.svelte';
-  import EditorInfoBar from './lib/EditorInfoBar.svelte';
-  import Preview from './lib/Preview.svelte';
+import Editor from './lib/Editor.svelte';
+import WysiwygEditor from './lib/WysiwygEditor.svelte';
+import StatusBar from './lib/StatusBar.svelte';
+import WelcomeScreen from './lib/WelcomeScreen.svelte';
+import EditorInfoBar from './lib/EditorInfoBar.svelte';
+import Preview from './lib/Preview.svelte';
   import { countWords } from './lib/word-count';
   import { renderMarkdown } from './lib/markdown-renderer';
   import { sortNotes } from './lib/workspace';
@@ -17,6 +18,8 @@
   import { loadSession, saveSession, saveWindowState, loadWindowState } from './lib/session';
   import { createFileConflictWatcher } from './lib/file-conflict';
   import SettingsPanel from './lib/SettingsPanel.svelte';
+  import { PRESET_FONTS, DEFAULT_FONT, FONT_STORAGE_KEY, loadImportedFonts, saveImportedFont, deleteImportedFont, injectFontFace, removeFontFace, MAX_FONT_SIZE } from './lib/fonts';
+  import type { ImportedFont } from './lib/fonts';
   import type { NoteInfo, EditorStateInfo } from './lib/types';
   import type { ViewMode } from './lib/types';
 
@@ -51,9 +54,15 @@
   let showExtension = $state(false);
   let spellcheckEnabled = $state(true);
   let isSettingsOpen = $state(false);
+  let pendingNoteSelect = $state<string | null>(null);
+  let unsavedDialog = $state(false);
+  let lastSavedNotePath = $state<string | null>(null);
 
   let autoSaveEnabled = $state(true);
   let autoSaveInterval = $state(5000);
+  let editorFontSize = $state('14');
+  let editorFont = $state(DEFAULT_FONT);
+  let importedFonts = $state<ImportedFont[]>([]);
 
   let currentFileName = $derived(selectedNote ? selectedNote.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') : '');
   let currentWordCount = $derived(countWords(latestContent));
@@ -92,13 +101,14 @@
     lastSavedContent = latestContent;
     lastSaveTime = Date.now();
     
-    // Update the note in the notes array
-    if (selectedNote) {
+    const targetPath = lastSavedNotePath || selectedNote;
+    if (targetPath) {
       notes = notes.map(note => {
-        if (note.path === selectedNote) {
+        if (note.path === targetPath) {
           return {
             ...note,
             content: latestContent,
+            first_line: latestContent.split('\n').find(l => l.trim()) || '',
             word_count: countWords(latestContent),
             modified_at: Math.floor(Date.now() / 1000),
           };
@@ -106,6 +116,7 @@
         return note;
       });
     }
+    lastSavedNotePath = null;
   }
 
   function handleRegisterUndo(fn: () => void) {
@@ -163,6 +174,52 @@
     localStorage.setItem('sujian-spellcheck', enabled.toString());
   }
 
+  function handleFontSizeChange(size: string) {
+    editorFontSize = size;
+    localStorage.setItem('sujian-editor-font-size', size);
+    document.documentElement.style.setProperty('--editor-font-size', size + 'px');
+  }
+
+  function handleFontChange(font: string) {
+    editorFont = font;
+    localStorage.setItem(FONT_STORAGE_KEY, font);
+  }
+
+  function handleImportFont() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.ttf,.otf,.woff';
+    input.onchange = async (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (!file) return;
+      if (file.size > MAX_FONT_SIZE) {
+        alert(`字体文件过大，最大允许 ${MAX_FONT_SIZE / 1024}KB`);
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const base64 = (reader.result as string).split(',')[1];
+        const type = file.name.endsWith('.ttf') ? 'truetype' : file.name.endsWith('.otf') ? 'opentype' : 'woff';
+        const name = file.name.replace(/\.[^.]+$/, '');
+        saveImportedFont(name, base64, type);
+        injectFontFace(name, base64, type);
+        importedFonts = loadImportedFonts();
+      };
+      reader.readAsDataURL(file);
+    };
+    input.click();
+  }
+
+  function handleDeleteImportedFont(name: string) {
+    removeFontFace(name);
+    deleteImportedFont(name);
+    importedFonts = loadImportedFonts();
+    if (editorFont === name) {
+      editorFont = DEFAULT_FONT;
+      localStorage.setItem(FONT_STORAGE_KEY, DEFAULT_FONT);
+    }
+  }
+
   async function handleChangeWorkspace() {
     isSettingsOpen = false;
     try {
@@ -199,6 +256,15 @@
     showExtension = savedShowExtension === 'true';
     const savedSpellcheck = localStorage.getItem('sujian-spellcheck');
     spellcheckEnabled = savedSpellcheck !== 'false';
+    const savedFontSize = localStorage.getItem('sujian-editor-font-size');
+    editorFontSize = savedFontSize ?? '14';
+    document.documentElement.style.setProperty('--editor-font-size', editorFontSize + 'px');
+    const savedFont = localStorage.getItem(FONT_STORAGE_KEY);
+    if (savedFont && PRESET_FONTS.some(f => f.name === savedFont)) {
+      editorFont = savedFont;
+    }
+    importedFonts = loadImportedFonts();
+    importedFonts.forEach(f => injectFontFace(f.name, f.base64, f.type));
 
     const session = loadSession();
     isSidebarCollapsed = session.sidebarCollapsed ?? false;
@@ -252,7 +318,7 @@
       if (result.length === 0) {
         const welcomeContent = `# 欢迎使用素简
 
-素简是一款轻量级的本地优先文本编辑器，支持 Markdown 和纯文本文件。
+素简是一款轻量级的本地优先文本编辑器，支持 Markdown 和纯文本笔记。
 
 ## 使用方法
 
@@ -287,7 +353,7 @@
     await loadNotes();
   }
 
-  function handleNoteSelect(path: string) {
+  function doSelectNote(path: string) {
     selectedNote = path;
     editorState = null;
     isFirstContentUpdate = true;
@@ -295,6 +361,31 @@
     viewMode = getDefaultMode(ext);
     saveSession({ lastNote: path, workspacePath });
     conflictWatcher.watch(path, () => latestContent);
+  }
+
+  function handleNoteSelect(path: string) {
+    if (!isSaved && selectedNote && path !== selectedNote) {
+      pendingNoteSelect = path;
+      unsavedDialog = true;
+      return;
+    }
+    doSelectNote(path);
+  }
+
+  function handleUnsavedChoice(choice: 'save' | 'discard' | 'cancel') {
+    if (choice === 'cancel') {
+      pendingNoteSelect = null;
+      unsavedDialog = false;
+      return;
+    }
+    if (choice === 'save') {
+      handleForceSave();
+    }
+    if (pendingNoteSelect) {
+      doSelectNote(pendingNoteSelect);
+      pendingNoteSelect = null;
+    }
+    unsavedDialog = false;
   }
 
   function handleViewModeChange(mode: ViewMode) {
@@ -306,6 +397,7 @@
   }
 
   function handleForceSave() {
+    lastSavedNotePath = selectedNote;
     if (forceSaveEditor) {
       forceSaveEditor();
       conflictWatcher.markSafe();
@@ -605,16 +697,29 @@
           </div>
           {#if selectedNote}
             <div class="editor-body" class:split-mode={viewMode === 'split'}>
-              {#if viewMode === 'preview'}
-                <Preview html={previewHtml} fileType={getFileType()} />
-              {:else if viewMode === 'split'}
-                {#key selectedNote}
-                  <div class="split-pane pane-editor">
-                    <Editor
+              {#key selectedNote}
+                <div class="editor-wrapper" class:split-pane={viewMode === 'split'} class:pane-editor={viewMode === 'split'} class:hidden={viewMode !== 'edit' && viewMode !== 'split'}>
+                  <Editor
+                    path={selectedNote}
+                    mode={viewMode}
+                    fileType={getFileType()}
+                    {spellcheckEnabled}
+                    {editorFont}
+                    onStateChange={(info) => editorState = info}
+                    onContentChange={handleContentChange}
+                    onRegisterForceSave={handleRegisterForceSave}
+                    onSaved={handleSaved}
+                    onRegisterUndo={handleRegisterUndo}
+                  />
+                </div>
+                {#if viewMode === 'wysiwyg'}
+                  <div class="editor-wrapper">
+                    <WysiwygEditor
                       path={selectedNote}
                       mode={viewMode}
                       fileType={getFileType()}
                       {spellcheckEnabled}
+                      {editorFont}
                       onStateChange={(info) => editorState = info}
                       onContentChange={handleContentChange}
                       onRegisterForceSave={handleRegisterForceSave}
@@ -622,24 +727,16 @@
                       onRegisterUndo={handleRegisterUndo}
                     />
                   </div>
+                {/if}
+              {/key}
+              {#if viewMode === 'preview' || viewMode === 'split'}
+                {#if viewMode === 'split'}
                   <div class="split-pane pane-preview">
                     <Preview html={previewHtml} fileType={getFileType()} />
                   </div>
-                {/key}
-              {:else}
-                {#key selectedNote}
-                  <Editor
-                    path={selectedNote}
-                    mode={viewMode}
-                    fileType={getFileType()}
-                    {spellcheckEnabled}
-                    onStateChange={(info) => editorState = info}
-                    onContentChange={handleContentChange}
-                    onRegisterForceSave={handleRegisterForceSave}
-                    onSaved={handleSaved}
-                    onRegisterUndo={handleRegisterUndo}
-                  />
-                {/key}
+                {:else}
+                  <Preview html={previewHtml} fileType={getFileType()} />
+                {/if}
               {/if}
             </div>
           {:else}
@@ -651,6 +748,20 @@
     </div>
   {/if}
 </div>
+
+{#if unsavedDialog}
+  <div class="dialog-overlay" onclick={() => handleUnsavedChoice('cancel')}>
+    <div class="dialog" onclick={(e) => e.stopPropagation()}>
+      <p class="dialog-title">未保存的更改</p>
+      <p class="dialog-message">当前笔记尚未保存，是否保存后再切换？</p>
+      <div class="dialog-actions">
+        <button class="dialog-btn" onclick={() => handleUnsavedChoice('cancel')}>取消</button>
+        <button class="dialog-btn" onclick={() => handleUnsavedChoice('discard')}>不保存</button>
+        <button class="dialog-btn primary" onclick={() => handleUnsavedChoice('save')}>保存</button>
+      </div>
+    </div>
+  </div>
+{/if}
 
 {#if deleteConfirmDialog}
   <div class="dialog-overlay" onclick={() => handleDeleteChoice(false)}>
@@ -691,7 +802,7 @@
   </div>
 {/if}
 
-<SettingsPanel open={isSettingsOpen} onClose={() => isSettingsOpen = false} {theme} onThemeChange={applyTheme} workspacePath={workspacePath ?? ''} onChangeWorkspace={handleChangeWorkspace} {autoSaveEnabled} {autoSaveInterval} onAutoSaveToggle={handleAutoSaveToggle} onAutoSaveIntervalChange={handleAutoSaveIntervalChange} {showExtension} onShowExtensionToggle={handleShowExtensionToggle} {spellcheckEnabled} onSpellcheckToggle={handleSpellcheckToggle} />
+<SettingsPanel open={isSettingsOpen} onClose={() => isSettingsOpen = false} {theme} onThemeChange={applyTheme} workspacePath={workspacePath ?? ''} onChangeWorkspace={handleChangeWorkspace} {autoSaveEnabled} {autoSaveInterval} onAutoSaveToggle={handleAutoSaveToggle} onAutoSaveIntervalChange={handleAutoSaveIntervalChange} {showExtension} onShowExtensionToggle={handleShowExtensionToggle} {spellcheckEnabled} onSpellcheckToggle={handleSpellcheckToggle} {editorFontSize} onFontSizeChange={handleFontSizeChange} {editorFont} onFontChange={handleFontChange} {importedFonts} onImportFont={handleImportFont} onDeleteFont={handleDeleteImportedFont} />
 
 <svelte:window onkeydown={handleKeydown} />
 
@@ -700,7 +811,7 @@
     display: flex;
     flex-direction: column;
     height: 100vh;
-    background: #FBF9F6;
+    background: var(--bg-secondary);
     border-radius: 12px;
     overflow: hidden;
     box-shadow: 0 4px 24px rgba(0, 0, 0, 0.15);
@@ -729,6 +840,19 @@
     flex: 1;
     overflow: hidden;
   }
+  .editor-wrapper {
+    height: 100%;
+  }
+  :global(.cm-content) {
+    padding: var(--editor-padding);
+  }
+  :global(.cm-gutters) {
+    background-color: var(--line-number-bg);
+  }
+  :global(.cm-lineNumbers) {
+    color: var(--line-number-color);
+    font-size: var(--line-number-font-size);
+  }
   .editor-body.split-mode {
     display: flex;
     flex-direction: row;
@@ -739,10 +863,10 @@
     overflow: hidden;
   }
   .pane-editor {
-    border-right: 1px solid #EBE8E0;
+    border-right: 1px solid var(--border-color);
   }
   .editor-panel.drop-target {
-    outline: 2px dashed #C0B8A8;
+    outline: 2px dashed var(--border-focus);
     outline-offset: -2px;
   }
   .placeholder {
@@ -750,8 +874,11 @@
     align-items: center;
     justify-content: center;
     flex: 1;
-    color: #B0B0B0;
+    color: var(--text-muted);
     font-size: 14px;
+  }
+  .hidden {
+    display: none !important;
   }
   .dialog-overlay {
     position: fixed;
@@ -766,8 +893,8 @@
     z-index: 9999;
   }
   .dialog {
-    background: #FAF8F4;
-    border: 1px solid #EBE8E0;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
     border-radius: 8px;
     padding: 24px;
     min-width: 360px;
@@ -777,12 +904,12 @@
   .dialog-title {
     font-size: 16px;
     font-weight: 600;
-    color: #2D2D2D;
+    color: var(--text-primary);
     margin: 0 0 8px;
   }
   .dialog-message {
     font-size: 14px;
-    color: #6B6B6B;
+    color: var(--text-secondary);
     margin: 0 0 20px;
     line-height: 1.5;
   }
@@ -793,25 +920,25 @@
   }
   .dialog-btn {
     padding: 8px 16px;
-    border: 1px solid #D8D4CC;
+    border: 1px solid var(--border-light);
     border-radius: 6px;
     font-size: 13px;
     font-family: inherit;
     cursor: pointer;
-    background: #FFFFFF;
-    color: #2D2D2D;
+    background: var(--bg-editor);
+    color: var(--text-primary);
     transition: background-color 0.1s;
   }
   .dialog-btn:hover {
-    background: #F3EFE9;
+    background: var(--hover-bg);
   }
   .dialog-btn.primary {
-    background: #2D2D2D;
-    color: #FBF9F6;
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-text);
     border: none;
   }
   .dialog-btn.primary:hover {
-    background: #404040;
+    background: var(--bg-btn-hover);
   }
   .loading-screen {
     display: flex;
@@ -823,11 +950,11 @@
   .logo {
     font-size: 48px;
     font-weight: 300;
-    color: #2D2D2D;
+    color: var(--text-primary);
     margin-bottom: 8px;
   }
   .loading-text {
     font-size: 14px;
-    color: #B0B0B0;
+    color: var(--text-muted);
   }
 </style>

@@ -1,6 +1,7 @@
 export interface SessionData {
   lastNote: string | null;
   workspacePath: string | null;
+  sidebarCollapsed?: boolean;
 }
 
 export interface WindowState {
@@ -20,13 +21,14 @@ export function loadSession(): SessionData {
     return {
       lastNote: typeof data.lastNote === 'string' ? data.lastNote : null,
       workspacePath: typeof data.workspacePath === 'string' ? data.workspacePath : null,
+      sidebarCollapsed: typeof data.sidebarCollapsed === 'boolean' ? data.sidebarCollapsed : false,
     };
   } catch {
     return { lastNote: null, workspacePath: null };
   }
 }
 
-export function saveSession(data: SessionData): void {
+export function saveSession(data: Partial<SessionData>): void {
   try {
     const existing = loadSession();
     const merged = { ...existing, ...data };

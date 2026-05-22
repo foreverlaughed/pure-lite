@@ -1,7 +1,10 @@
 <script lang="ts">
   import X from 'lucide-svelte/icons/x';
 
-  let { open = false, onClose = () => {}, theme = 'system', onThemeChange = (_: 'light' | 'dark' | 'system') => {}, workspacePath = '', onChangeWorkspace = () => {}, autoSaveEnabled = true, autoSaveInterval = 5000, onAutoSaveToggle = (_: boolean) => {}, onAutoSaveIntervalChange = (_: number) => {}, editorFontSize = '14', onFontSizeChange = (_: string) => {}, showExtension = false, onShowExtensionToggle = (_: boolean) => {}, spellcheckEnabled = true, onSpellcheckToggle = (_: boolean) => {} }: {
+  import { PRESET_FONTS } from './fonts';
+  import type { ImportedFont } from './fonts';
+
+  let { open = false, onClose = () => {}, theme = 'light' | 'dark' | 'system', onThemeChange = (_: 'light' | 'dark' | 'system') => {}, workspacePath = '', onChangeWorkspace = () => {}, autoSaveEnabled = true, autoSaveInterval = 5000, onAutoSaveToggle = (_: boolean) => {}, onAutoSaveIntervalChange = (_: number) => {}, editorFontSize = '14', onFontSizeChange = (_: string) => {}, showExtension = false, onShowExtensionToggle = (_: boolean) => {}, spellcheckEnabled = true, onSpellcheckToggle = (_: boolean) => {}, editorFont = 'JetBrains Mono', onFontChange = (_: string) => {}, importedFonts = [] as ImportedFont[], onImportFont = () => {}, onDeleteFont = (_: string) => {} }: {
     open?: boolean;
     onClose?: () => void;
     theme?: 'light' | 'dark' | 'system';
@@ -18,6 +21,11 @@
     onShowExtensionToggle?: (enabled: boolean) => void;
     spellcheckEnabled?: boolean;
     onSpellcheckToggle?: (enabled: boolean) => void;
+    editorFont?: string;
+    onFontChange?: (font: string) => void;
+    importedFonts?: ImportedFont[];
+    onImportFont?: () => void;
+    onDeleteFont?: (name: string) => void;
   } = $props();
 
   let visible = $state(false);
@@ -167,11 +175,53 @@
                 oninput={(e) => {
                   const val = (e.target as HTMLInputElement).value;
                   onFontSizeChange(val);
-                  document.documentElement.style.setProperty('--editor-font-size', val + 'px');
                 }}
               />
               <div class="font-size-value">{editorFontSize}px</div>
             </div>
+          </div>
+
+          <div class="setting-item">
+            <label class="setting-label">编辑器字体</label>
+            <div class="font-setting-row">
+              <select
+                class="setting-select"
+                value={editorFont}
+                onchange={(e) => onFontChange((e.target as HTMLSelectElement).value)}
+              >
+                <optgroup label="预置">
+                  {#each PRESET_FONTS as font}
+                    <option value={font.name}>{font.name}</option>
+                  {/each}
+                </optgroup>
+                {#if importedFonts.length > 0}
+                  <optgroup label="已导入">
+                    {#each importedFonts as font}
+                      <option value={font.name}>{font.name}</option>
+                    {/each}
+                  </optgroup>
+                {/if}
+              </select>
+              <button class="import-font-btn" onclick={onImportFont} title="导入字体">
+                导入字体
+              </button>
+            </div>
+            {#if importedFonts.length > 0}
+              <div class="imported-fonts-list">
+                {#each importedFonts as font}
+                  <div class="imported-font-item">
+                    <span class="imported-font-name">{font.name}</span>
+                    <button
+                      class="delete-font-btn"
+                      onclick={() => onDeleteFont(font.name)}
+                      title="删除字体"
+                    >
+                      删除
+                    </button>
+                  </div>
+                {/each}
+              </div>
+            {/if}
           </div>
 
           <div class="setting-item">
@@ -428,5 +478,69 @@
     font-size: 13px;
     color: var(--text-secondary);
     font-variant-numeric: tabular-nums;
+  }
+
+  .font-setting-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .font-setting-row .setting-select {
+    flex: 1;
+  }
+
+  .import-font-btn {
+    padding: 8px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .import-font-btn:hover {
+    background: var(--hover-bg);
+  }
+
+  .imported-fonts-list {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .imported-font-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px;
+    background: var(--bg-secondary);
+    border-radius: 4px;
+    font-size: 13px;
+  }
+
+  .imported-font-name {
+    color: var(--text-primary);
+  }
+
+  .delete-font-btn {
+    padding: 2px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+    background: transparent;
+    color: var(--text-danger, #e74c3c);
+    transition: all 0.15s ease;
+  }
+
+  .delete-font-btn:hover {
+    background: rgba(231, 76, 60, 0.1);
   }
 </style>

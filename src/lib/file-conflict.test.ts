@@ -38,6 +38,21 @@ describe('createFileConflictWatcher', () => {
     expect(() => watcher.markSafe()).not.toThrow();
   });
 
+  it('does not call onConflict when file content matches memory content', async () => {
+    const { invoke } = await import('@tauri-apps/api/core');
+    const { listen } = await import('@tauri-apps/api/event');
+    const memoryContent = 'same content';
+    vi.mocked(invoke).mockImplementation(async (cmd: string) => {
+      if (cmd === 'read_local_file') return memoryContent;
+      return undefined;
+    });
+    const watcher = createFileConflictWatcher(onConflict as any);
+    await watcher.watch('/workspace/note.md', () => memoryContent);
+    const listener = vi.mocked(listen).mock.calls[0][1] as (event: any) => Promise<void>;
+    await listener({ payload: { path: '/workspace/note.md' } });
+    expect(onConflict).not.toHaveBeenCalled();
+  });
+
   it('unwatch does not cause error when not watching', () => {
     const watcher = createFileConflictWatcher(onConflict as (path: string, resolve: (choice: ConflictChoice) => void) => void);
     expect(() => watcher.unwatch()).not.toThrow();

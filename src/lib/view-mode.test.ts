@@ -42,6 +42,6 @@ describe('getModeLabel', () => {
     expect(getModeLabel('edit')).toBe('编辑');
     expect(getModeLabel('split')).toBe('分栏');
     expect(getModeLabel('preview')).toBe('预览');
-    expect(getModeLabel('wysiwyg')).toBe('所见即所得');
+    expect(getModeLabel('wysiwyg')).toBe('Typora模式');
   });
 });

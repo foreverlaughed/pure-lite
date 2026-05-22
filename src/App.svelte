@@ -352,6 +352,7 @@ import MarkdownRenderer from './lib/MarkdownRenderer.svelte';
   }
 
   function doSelectNote(path: string) {
+    latestContent = '';
     selectedNote = path;
     editorState = null;
     isFirstContentUpdate = true;
@@ -703,6 +704,7 @@ import MarkdownRenderer from './lib/MarkdownRenderer.svelte';
                     fileType={getFileType()}
                     {spellcheckEnabled}
                     {editorFont}
+                    content={latestContent}
                     onStateChange={(info) => editorState = info}
                     onContentChange={handleContentChange}
                     onRegisterForceSave={handleRegisterForceSave}
@@ -718,6 +720,7 @@ import MarkdownRenderer from './lib/MarkdownRenderer.svelte';
                       fileType={getFileType()}
                       {spellcheckEnabled}
                       {editorFont}
+                      content={latestContent}
                       onStateChange={(info) => editorState = info}
                       onContentChange={handleContentChange}
                       onRegisterForceSave={handleRegisterForceSave}

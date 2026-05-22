@@ -9,7 +9,7 @@
   import { undo } from '@codemirror/commands';
   import type { EditorStateInfo } from './types';
   import type { ViewMode } from './types';
-  import { createWysiwygPlugin, wysiwygTheme } from './wysiwyg';
+  import { createWysiwygPlugin, wysiwygTheme, taskCheckboxPlugin } from './wysiwyg';
   import { VirtualScrollManager } from './VirtualScrollManager';
   import { wysiwygKeymap } from './wysiwyg-keybindings';
   import { cursorSync } from './CursorSync';
@@ -21,6 +21,7 @@
     fileType = 'md',
     spellcheckEnabled = true,
     editorFont = 'JetBrains Mono',
+    content: initialContent,
     onStateChange,
     onContentChange,
     onRegisterForceSave,
@@ -32,6 +33,7 @@
     fileType?: 'md' | 'txt';
     spellcheckEnabled?: boolean;
     editorFont?: string;
+    content?: string;
     onStateChange?: (info: EditorStateInfo) => void;
     onContentChange?: (content: string) => void;
     onRegisterForceSave?: (fn: () => void) => void;
@@ -83,11 +85,13 @@
   }
 
   onMount(async () => {
-    let content = '';
-    try {
-      content = await invoke<string>('read_local_file', { path });
-    } catch (e) {
-      console.error('Failed to load file:', e);
+    let content = initialContent ?? '';
+    if (!initialContent) {
+      try {
+        content = await invoke<string>('read_local_file', { path });
+      } catch (e) {
+        console.error('Failed to load file:', e);
+      }
     }
 
     scrollManager = new VirtualScrollManager({ viewportMargin: 300 });
@@ -102,6 +106,7 @@
         createWysiwygPlugin(scrollManager),
         wysiwygKeymap,
         cursorSync(),
+        taskCheckboxPlugin,
         wysiwygTheme(),
         fontCompartment.of(EditorView.theme({
           '&': { fontFamily: getFontFamily(editorFont) },
@@ -192,6 +197,12 @@
     z-index: 1;
   }
   .wysiwyg-container :global(.cm-content) {
-    padding: 20px 24px;
+    padding: 32px 40px;
+  }
+  .wysiwyg-container :global(.cm-wysiwyg-checkbox) {
+    margin-right: 6px;
+    pointer-events: auto;
+    cursor: pointer;
+    vertical-align: middle;
   }
 </style>

@@ -9,12 +9,13 @@
   import type { ViewMode } from './types';
   import { PRESET_FONTS } from './fonts';
 
-  let { path, mode = 'edit', fileType = 'txt', spellcheckEnabled = true, editorFont = 'JetBrains Mono', onStateChange, onContentChange, onRegisterForceSave, onSaved, onRegisterUndo }: {
+  let { path, mode = 'edit', fileType = 'txt', spellcheckEnabled = true, editorFont = 'JetBrains Mono', content: initialContent, onStateChange, onContentChange, onRegisterForceSave, onSaved, onRegisterUndo }: {
     path: string;
     mode?: ViewMode;
     fileType?: 'md' | 'txt';
     spellcheckEnabled?: boolean;
     editorFont?: string;
+    content?: string;
     onStateChange?: (info: EditorStateInfo) => void;
     onContentChange?: (content: string) => void;
     onRegisterForceSave?: (fn: () => void) => void;
@@ -22,7 +23,7 @@
     onRegisterUndo?: (fn: () => void) => void;
   } = $props();
 
-  let editorView: EditorView;
+  let editorView: EditorView | undefined = $state();
   let editorElement: HTMLDivElement;
   let spellcheckCompartment = new Compartment();
   let fontCompartment = new Compartment();
@@ -65,11 +66,13 @@
   }
 
   onMount(async () => {
-    let content = '';
-    try {
-      content = await invoke<string>('read_local_file', { path });
-    } catch (e) {
-      console.error('Failed to load file:', e);
+    let content = initialContent ?? '';
+    if (!initialContent) {
+      try {
+        content = await invoke<string>('read_local_file', { path });
+      } catch (e) {
+        console.error('Failed to load file:', e);
+      }
     }
 
     const languageExt = fileType === 'md' ? markdown() : [];
@@ -111,11 +114,13 @@
   });
 
   $effect(() => {
-    if (editorView) {
-      editorView.dispatch({
+    const enabled = spellcheckEnabled;
+    const view = editorView;
+    if (view) {
+      view.dispatch({
         effects: spellcheckCompartment.reconfigure(
           EditorView.contentAttributes.of({
-            spellcheck: spellcheckEnabled ? 'true' : 'false',
+            spellcheck: enabled ? 'true' : 'false',
           })
         ),
       });
@@ -123,14 +128,33 @@
   });
 
   $effect(() => {
-    if (editorView) {
-      editorView.dispatch({
+    const font = editorFont;
+    const view = editorView;
+    if (view) {
+      view.dispatch({
         effects: fontCompartment.reconfigure(
           EditorView.theme({
-            '&': { fontFamily: getFontFamily(editorFont) },
+            '&': { fontFamily: getFontFamily(font) },
           })
         ),
       });
+    }
+  });
+
+  $effect(() => {
+    const content = initialContent;
+    const view = editorView;
+    if (view && content !== undefined) {
+      const currentDoc = view.state.doc.toString();
+      if (content !== currentDoc) {
+        view.dispatch({
+          changes: {
+            from: 0,
+            to: currentDoc.length,
+            insert: content,
+          },
+        });
+      }
     }
   });
 

@@ -4,14 +4,15 @@
 
 ## 项目简介
 
-素简是一款基于 Tauri + Svelte + CodeMirror 6 构建的本地优先文本编辑器。完全离线运行，零网络请求，隐私优先。支持纯文本和 Markdown 双模自适应编辑，Markdown 笔记提供源码编辑、分栏对照、全屏预览三种视图，内置 Mermaid 图表和 KaTeX 数学公式渲染。
+素简是一款基于 Tauri + Svelte + CodeMirror 6 构建的本地优先文本编辑器。完全离线运行，零网络请求，隐私优先。支持纯文本和 Markdown 双模自适应编辑，Markdown 笔记提供源码编辑、分栏对照、全屏预览、Typora模式四种视图，内置 Mermaid 图表和 KaTeX 数学公式渲染。
 
 ## 核心特性
 
 - **毫秒级启动** — 基于 Tauri 原生 WebView，启动速度极快
 - **暖色调纸质感 UI** — 放弃冰冷科技蓝，采用温暖浅米色设计
 - **双模编辑** — 同时支持 `.txt` 纯文本和 `.md` Markdown 笔记
-- **三种视图** — 编辑（纯源码）、分栏（源码+预览）、预览（纯渲染）
+- **四种视图** — 编辑（纯源码）、分栏（源码+预览）、预览（纯渲染）、Typora模式（所见即所得）
+- **Typora模式** — Markdown语法符号在输入过程中保持可见，语法完整时自动渲染，所见即所得体验。样式与预览模式完全统一（标题、引用、代码块、链接、图片、任务列表checkbox）
 - **完整 Markdown** — CommonMark 规范 + 代码高亮 + 任务列表 + 表格
 - **Mermaid 图表** — 在笔记中直接绘制流程图、序列图等
 - **KaTeX 数学公式** — 支持行内 `$...$` 和块级 `$$...$$` 数学表达式
@@ -107,6 +108,11 @@ npm run tauri build
 │       ├── workspace.ts          # 工作区过滤/排序逻辑
 │       ├── note-utils.ts         # 笔记工具函数
 │       ├── view-mode.ts          # 视图模式管理
+│       ├── wysiwyg.ts            # Typora模式装饰插件
+│       ├── wysiwyg-keybindings.ts # Typora模式快捷键
+│       ├── CursorSync.ts         # Typora模式光标同步
+│       ├── VirtualScrollManager.ts # 虚拟滚动管理
+│       ├── markdown-lint.ts      # Markdown语法检测
 │       ├── markdown-renderer.ts  # Markdown 渲染管道
 │       ├── enhance-preview.ts    # Mermaid/KaTeX 增强
 │       ├── session.ts            # 会话持久化
@@ -116,6 +122,7 @@ npm run tauri build
 │       ├── Sidebar.svelte        # 侧边栏组件
 │       ├── NoteCard.svelte       # 笔记卡片组件
 │       ├── Editor.svelte         # CodeMirror 编辑器
+│       ├── WysiwygEditor.svelte  # Typora模式编辑器
 │       ├── EditorInfoBar.svelte  # 编辑区信息栏
 │       ├── Preview.svelte        # Markdown 预览
 │       ├── StatusBar.svelte      # 底部状态栏
@@ -175,6 +182,14 @@ npm run tauri build
 ### 编辑区信息栏 (Editor Info Bar)
 
 编辑器顶部的元数据行，显示当前笔记的文件名、最后保存时间、纯文本字数、已保存/未保存状态。
+
+### Typora模式 (Typora Mode)
+
+所见即所得编辑模式，用户在编辑时直接看到渲染后的Markdown效果。该模式完全复制Typora的编辑行为，包括实时渲染、光标同步、快捷键支持等。作为第四种视图模式添加，保留现有的编辑、分栏和预览模式。
+
+### Marker延迟隐藏 (Deferred Marker Hiding)
+
+Typora模式的核心渲染行为：Markdown语法符号（如 `#`、`**`、`` ` ``、`>`、`-`、`---` 等）在输入过程中保持原始文本可见。只有当语法完整时（如 `# 标题`、`**粗体**`、`` `代码` ``），才隐藏语法符号并应用对应的渲染样式。这确保用户在输入过程中始终能看到原始Markdown，获得明确的视觉反馈。
 
 ## 快捷键
 
@@ -237,6 +252,8 @@ cd src-tauri && cargo test --lib
 # 类型检查
 npm run check
 ```
+
+测试覆盖 338 个用例，涵盖视图模式、Typora模式装饰、光标同步、虚拟滚动、内容持久化、链接/图片装饰、任务列表checkbox等核心功能。
 
 ## 架构决策
 

@@ -14,6 +14,24 @@ class HRWidget extends WidgetType {
   }
 }
 
+class TaskCheckboxWidget extends WidgetType {
+  constructor(readonly checked: boolean) {
+    super();
+  }
+
+  toDOM() {
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = this.checked;
+    checkbox.className = 'cm-wysiwyg-checkbox';
+    return checkbox;
+  }
+
+  eq(other: TaskCheckboxWidget) {
+    return this.checked === other.checked;
+  }
+}
+
 export const hiddenMarker = Decoration.replace({});
 const hrDecoration = Decoration.replace({ widget: new HRWidget() });
 
@@ -25,6 +43,8 @@ const inlineCodeStyle = Decoration.mark({ class: 'cm-wysiwyg-inline-code' });
 const codeBlockStyle = Decoration.mark({ class: 'cm-wysiwyg-code-block' });
 const blockquoteStyle = Decoration.mark({ class: 'cm-wysiwyg-blockquote' });
 const listItemStyle = Decoration.mark({ class: 'cm-wysiwyg-list-item' });
+const linkStyle = Decoration.mark({ class: 'cm-wysiwyg-link' });
+const imageStyle = Decoration.mark({ class: 'cm-wysiwyg-image' });
 
 function getHeadingLevel(name: string): number | null {
   const m = name.match(/ATXHeading(\d)/);
@@ -51,8 +71,8 @@ function buildWysiwygDecorations(view: EditorView, manager?: VirtualScrollManage
           const match = line.text.match(/^(#{1,6})\s*/);
           if (match) {
             const markerEnd = line.from + match[0].length;
-            builder.add(line.from, markerEnd, hiddenMarker);
             if (markerEnd < nodeTo) {
+              builder.add(line.from, markerEnd, hiddenMarker);
               builder.add(markerEnd, nodeTo, headingStyle(headingLevel));
             }
           }
@@ -134,31 +154,52 @@ function buildWysiwygDecorations(view: EditorView, manager?: VirtualScrollManage
           const line = view.state.doc.lineAt(nodeFrom);
           const match = line.text.match(/^>\s*/);
           if (match) {
-            builder.add(line.from, line.from + match[0].length, hiddenMarker);
-            builder.add(line.from + match[0].length, nodeTo, blockquoteStyle);
-          }
-          return;
-        }
-
-        if (type === 'ListItem' || type === 'TaskListItem') {
-          const line = view.state.doc.lineAt(nodeFrom);
-          let markerMatch = line.text.match(/^(\s*(?:[-*+]|\d+[.)])\s+)/);
-          if (type === 'TaskListItem') {
-            const taskMatch = line.text.match(/^(\s*(?:[-*+]|\d+[.)])\s*\[[ x]\]\s+)/);
-            if (taskMatch) markerMatch = taskMatch;
-          }
-          if (markerMatch) {
-            const markerEnd = line.from + markerMatch[1].length;
-            builder.add(line.from, markerEnd, hiddenMarker);
+            const markerEnd = line.from + match[0].length;
             if (markerEnd < nodeTo) {
-              builder.add(markerEnd, nodeTo, listItemStyle);
+              builder.add(line.from, markerEnd, hiddenMarker);
+              builder.add(markerEnd, nodeTo, blockquoteStyle);
             }
           }
           return;
         }
 
+        if (type === 'ListItem') {
+          const line = view.state.doc.lineAt(nodeFrom);
+          const taskMatch = line.text.match(/^(\s*(?:[-*+]|\d+[.)])\s*)\[[ x]\](\s*)/);
+          if (taskMatch) {
+            const markerContent = taskMatch[1];
+            const checkboxStart = line.from + markerContent.length;
+            const checkboxEnd = checkboxStart + 3;
+            const isChecked = line.text.charAt(checkboxStart + 1) === 'x';
+            const fullMarkerEnd = checkboxEnd + taskMatch[2].length;
+            builder.add(line.from, line.from, Decoration.widget({
+              widget: new TaskCheckboxWidget(isChecked),
+              side: -1,
+            }));
+            builder.add(line.from, fullMarkerEnd, hiddenMarker);
+            if (fullMarkerEnd < nodeTo) {
+              builder.add(fullMarkerEnd, nodeTo, listItemStyle);
+            }
+          } else {
+            let markerMatch = line.text.match(/^(\s*(?:[-*+]|\d+[.)])\s+)/);
+            if (markerMatch) {
+              const markerEnd = line.from + markerMatch[1].length;
+              builder.add(line.from, markerEnd, hiddenMarker);
+              if (markerEnd < nodeTo) {
+                builder.add(markerEnd, nodeTo, listItemStyle);
+              }
+            }
+          }
+          return false;
+        }
+
         if (type === 'HorizontalRule') {
           builder.add(nodeFrom, nodeTo, hrDecoration);
+          return;
+        }
+
+        if (type === 'Link' || type === 'Image') {
+          builder.add(nodeFrom, nodeTo, type === 'Link' ? linkStyle : imageStyle);
           return;
         }
       }
@@ -237,22 +278,22 @@ export function wysiwygTheme() {
       fontFamily: 'var(--wysiwyg-font, inherit)',
       fontSize: 'var(--editor-font-size, 15px)',
       lineHeight: '1.7',
-      padding: '20px 24px',
+      padding: '32px 40px',
     },
 
     '.cm-wysiwyg-heading': {
       fontWeight: '700',
       lineHeight: '1.3',
-      color: 'var(--text-primary)',
+      color: 'var(--text-heading)',
     },
-    '.cm-wysiwyg-heading-1': { fontSize: '1.8em', marginTop: '0.5em', marginBottom: '0.3em' },
-    '.cm-wysiwyg-heading-2': { fontSize: '1.5em', marginTop: '0.4em', marginBottom: '0.2em' },
-    '.cm-wysiwyg-heading-3': { fontSize: '1.25em', marginTop: '0.3em' },
-    '.cm-wysiwyg-heading-4': { fontSize: '1.1em' },
-    '.cm-wysiwyg-heading-5': { fontSize: '1em' },
-    '.cm-wysiwyg-heading-6': { fontSize: '0.9em', color: 'var(--text-muted)' },
+    '.cm-wysiwyg-heading-1': { fontSize: '28px', marginTop: '0', marginBottom: '16px', paddingBottom: '8px', borderBottom: '1px solid var(--border-color)' },
+    '.cm-wysiwyg-heading-2': { fontSize: '22px', marginTop: '28px', marginBottom: '12px' },
+    '.cm-wysiwyg-heading-3': { fontSize: '18px', marginTop: '24px', marginBottom: '8px' },
+    '.cm-wysiwyg-heading-4': { fontSize: '16px', fontWeight: '700', marginTop: '20px', marginBottom: '6px' },
+    '.cm-wysiwyg-heading-5': { fontSize: '15px', fontWeight: '700', marginTop: '16px', marginBottom: '4px' },
+    '.cm-wysiwyg-heading-6': { fontSize: '14px', fontWeight: '700', color: 'var(--text-muted)', marginTop: '12px', marginBottom: '4px' },
 
-    '.cm-wysiwyg-bold': { fontWeight: '700' },
+    '.cm-wysiwyg-bold': { fontWeight: '700', color: 'var(--text-heading)' },
     '.cm-wysiwyg-italic': { fontStyle: 'italic' },
     '.cm-wysiwyg-strikethrough': { textDecoration: 'line-through', color: 'var(--text-muted)' },
 
@@ -262,7 +303,7 @@ export function wysiwygTheme() {
       backgroundColor: 'var(--code-bg, rgba(0,0,0,0.06))',
       padding: '2px 6px',
       borderRadius: '4px',
-      color: 'var(--code-color, #e06c75)',
+      color: 'var(--text-code-error)',
     },
 
     '.cm-wysiwyg-code-block': {
@@ -272,29 +313,78 @@ export function wysiwygTheme() {
       lineHeight: '1.5',
       backgroundColor: 'var(--code-bg, rgba(0,0,0,0.06))',
       padding: '16px',
-      borderRadius: '8px',
-      margin: '8px 0',
+      borderRadius: '6px',
+      margin: '0 0 16px',
       whiteSpace: 'pre',
     },
 
     '.cm-wysiwyg-blockquote': {
       display: 'block',
-      borderLeft: '4px solid var(--border-light, #ddd)',
-      paddingLeft: '16px',
-      margin: '8px 0',
-      color: 'var(--text-muted)',
+      borderLeft: '2px solid var(--border-code)',
+      padding: '4px 16px',
+      margin: '0 0 12px',
+      color: 'var(--text-secondary)',
       fontStyle: 'italic',
     },
 
     '.cm-wysiwyg-list-item': {
       display: 'block',
-      paddingLeft: '8px',
+      paddingLeft: '24px',
+      marginBottom: '4px',
     },
 
     '.cm-wysiwyg-hr': {
       border: 'none',
-      borderTop: '1px solid var(--border-light, #ddd)',
+      borderTop: '1px solid var(--border-color)',
       margin: '24px 0',
+    },
+
+    '.cm-wysiwyg-link': {
+      color: 'var(--text-link)',
+      textDecoration: 'underline',
+      textUnderlineOffset: '2px',
+    },
+
+    '.cm-wysiwyg-image': {
+      backgroundColor: 'var(--bg-code)',
+      borderRadius: '6px',
+      padding: '2px 6px',
     },
   });
 }
+
+export const taskCheckboxPlugin = ViewPlugin.fromClass(
+  class {
+    view: EditorView;
+
+    constructor(view: EditorView) {
+      this.view = view;
+      view.dom.addEventListener('click', this.handleClick.bind(this));
+    }
+
+    handleClick = (e: MouseEvent) => {
+      const target = e.target as HTMLInputElement;
+      if (target.tagName !== 'INPUT' || target.type !== 'checkbox') return;
+      if (!target.classList.contains('cm-wysiwyg-checkbox')) return;
+
+      const pos = this.view.posAtCoords({ x: e.clientX, y: e.clientY }, false);
+      if (pos == null) return;
+
+      const line = this.view.state.doc.lineAt(pos);
+      const lineText = line.text;
+      const checkboxMatch = lineText.match(/(\[[ x]\])/);
+      if (checkboxMatch) {
+        const checkboxIndex = checkboxMatch.index!;
+        const newChar = checkboxMatch[1] === '[x]' ? ' ' : 'x';
+        const from = line.from + checkboxIndex + 1;
+        const to = from + 1;
+        this.view.dispatch({
+          changes: { from, to, insert: newChar },
+        });
+      }
+    };
+
+    destroy() {
+    }
+  }
+);

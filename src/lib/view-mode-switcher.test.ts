@@ -38,7 +38,7 @@ describe('ViewModeSwitcher - mode labels', () => {
     expect(getModeLabel('edit')).toBe('编辑');
     expect(getModeLabel('split')).toBe('分栏');
     expect(getModeLabel('preview')).toBe('预览');
-    expect(getModeLabel('wysiwyg')).toBe('所见即所得');
+    expect(getModeLabel('wysiwyg')).toBe('Typora模式');
   });
 });
 
@@ -84,7 +84,7 @@ describe('ViewModeSwitcher - component rendering', () => {
     expect(getByText('编辑')).toBeTruthy();
     expect(getByText('分栏')).toBeTruthy();
     expect(getByText('预览')).toBeTruthy();
-    expect(getByText('所见即所得')).toBeTruthy();
+    expect(getByText('Typora模式')).toBeTruthy();
   });
 
   it('renders only edit mode for txt files', () => {
@@ -94,7 +94,7 @@ describe('ViewModeSwitcher - component rendering', () => {
     expect(getByText('编辑')).toBeTruthy();
     expect(queryByText('分栏')).toBeNull();
     expect(queryByText('预览')).toBeNull();
-    expect(queryByText('所见即所得')).toBeNull();
+    expect(queryByText('Typora模式')).toBeNull();
   });
 
   it('marks the current mode button as active', () => {

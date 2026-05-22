@@ -143,6 +143,38 @@ describe('wysiwyg decorations - blockquotes', () => {
   });
 });
 
+describe('wysiwyg decorations - task list checkboxes', () => {
+  it('hides task marker and creates checkbox widget for unchecked task', () => {
+    const view = createWysiwygView('- [ ] task');
+    views.push(view);
+    const hidden = collectHiddenRanges(view);
+    expect(hidden.some(r => {
+      const text = view.state.sliceDoc(r.from, r.to);
+      return text === '- [ ] ';
+    })).toBe(true);
+  });
+
+  it('hides task marker and creates checkbox widget for checked task', () => {
+    const view = createWysiwygView('- [x] done task');
+    views.push(view);
+    const hidden = collectHiddenRanges(view);
+    expect(hidden.some(r => {
+      const text = view.state.sliceDoc(r.from, r.to);
+      return text === '- [x] ';
+    })).toBe(true);
+  });
+
+  it('handles task list with asterisk marker', () => {
+    const view = createWysiwygView('* [ ] asterisk task');
+    views.push(view);
+    const hidden = collectHiddenRanges(view);
+    expect(hidden.some(r => {
+      const text = view.state.sliceDoc(r.from, r.to);
+      return text === '* [ ] ';
+    })).toBe(true);
+  });
+});
+
 describe('wysiwyg decorations - list items', () => {
   it('hides unordered list markers', () => {
     const view = createWysiwygView('- item');
@@ -169,6 +201,24 @@ describe('wysiwyg decorations - list items', () => {
 describe('wysiwyg decorations - horizontal rules', () => {
   it('replaces horizontal rule with widget', () => {
     const view = createWysiwygView('---');
+    views.push(view);
+    const total = countAllDecorations(view);
+    expect(total).toBeGreaterThan(0);
+  });
+});
+
+describe('wysiwyg decorations - links', () => {
+  it('creates link decoration for [text](url)', () => {
+    const view = createWysiwygView('[click here](https://example.com)');
+    views.push(view);
+    const total = countAllDecorations(view);
+    expect(total).toBeGreaterThan(0);
+  });
+});
+
+describe('wysiwyg decorations - images', () => {
+  it('creates image decoration for ![alt](url)', () => {
+    const view = createWysiwygView('![photo](image.png)');
     views.push(view);
     const total = countAllDecorations(view);
     expect(total).toBeGreaterThan(0);

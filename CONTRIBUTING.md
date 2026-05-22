@@ -37,7 +37,8 @@ npm run tauri dev
 - **TypeScript**：严格模式，使用 `interface` 定义对象结构
 - **Svelte**：使用 Svelte 5 runes（`$state`、`$derived`、`$effect`、`$props`）
 - **Rust**：遵循 `rustfmt` 默认格式
-- **CSS**：优先使用 Tailwind CSS 原子类，避免自定义 CSS
+- **CSS**：优先使用 CSS 变量（`--bg-primary`、`--text-primary` 等），便于主题切换
+- **图标**：使用 Lucide Svelte 图标库，保持风格统一
 
 ### 命名规范
 
@@ -115,13 +116,19 @@ npm run check
 
 ```
 App.svelte (主应用)
+├── TitleBar.svelte (自定义标题栏)
+│   ├── 操作按钮: 侧边栏切换、撤销、保存、删除
+│   ├── 动态标题: 素简 — {文件名}
+│   └── 窗口控制: 设置、最小化、最大化、关闭
 ├── Sidebar.svelte (侧边栏)
 │   ├── NoteCard.svelte (笔记卡片)
 │   └── ContextMenu.svelte (右键菜单)
+├── EditorInfoBar.svelte (编辑区信息栏)
+│   └── ViewModeSwitcher.svelte (视图切换)
 ├── Editor.svelte (CodeMirror 编辑器)
 ├── Preview.svelte (Markdown 预览)
-├── ViewModeSwitcher.svelte (视图切换)
 ├── StatusBar.svelte (状态栏)
+├── SettingsPanel.svelte (设置面板)
 └── WelcomeScreen.svelte (欢迎界面)
 ```
 
@@ -169,6 +176,13 @@ Rust 后端通过 Tauri 命令提供文件系统操作：
 1. 在 `src-tauri/src/lib.rs` 中添加 `#[tauri::command]` 函数
 2. 在 `tauri::Builder::default().invoke_handler()` 中注册
 3. 在前端通过 `invoke('command_name', { params })` 调用
+4. 如果需要新权限，在 `src-tauri/capabilities/default.json` 中添加
+
+### Q: 如何添加新的 Lucide 图标？
+
+1. 从 [lucide.dev](https://lucide.dev/icons/) 查找图标名称
+2. 导入：`import { IconName } from 'lucide-svelte/icons/icon-name'`
+3. 使用：`<IconName size={16} />`
 
 ## 相关资源
 

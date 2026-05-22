@@ -6,6 +6,7 @@ export async function enhancePreview(container: HTMLElement): Promise<void> {
       import('katex/dist/katex.min.css'),
     ])
     mathElements.forEach((el) => {
+      if (el.classList.contains('katex')) return
       const latex = el.getAttribute('data-latex') || ''
       const displayMode = el.tagName === 'DIV'
       try {
@@ -23,6 +24,7 @@ export async function enhancePreview(container: HTMLElement): Promise<void> {
     for (const block of mermaidBlocks) {
       const pre = block.closest('pre')
       if (!pre) continue
+      if (pre.classList.contains('mermaid-rendered')) continue
       const def = block.textContent || ''
       try {
         const id = 'm-' + Math.random().toString(36).slice(2, 10)

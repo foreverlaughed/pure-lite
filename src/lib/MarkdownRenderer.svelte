@@ -1,24 +1,26 @@
 <script lang="ts">
+  import { renderMarkdown } from './markdown-renderer'
   import { enhancePreview } from './enhance-preview'
 
-  let { html = '', fileType = 'md' }: { html: string; fileType: 'md' | 'txt' } = $props()
+  let { content = '', fileType = 'md' }: { content: string; fileType: 'md' | 'txt' } = $props()
   let container: HTMLDivElement
 
+  let html = $derived(renderMarkdown(content, fileType))
+
   $effect(() => {
-    html // track
-    fileType // track
+    html
     if (container) {
       enhancePreview(container)
     }
   })
 </script>
 
-<div bind:this={container} class="preview-container" class:is-plain={fileType === 'txt'}>
+<div bind:this={container} class="markdown-renderer" class:is-plain={fileType === 'txt'}>
   {@html html}
 </div>
 
 <style>
-  .preview-container {
+  .markdown-renderer {
     height: 100%;
     overflow-y: auto;
     padding: 32px 40px;
@@ -30,11 +32,11 @@
     box-sizing: border-box;
   }
 
-  .preview-container.is-plain {
+  .markdown-renderer.is-plain {
     padding: 24px 32px;
   }
 
-  :global(.preview-container h1) {
+  :global(.markdown-renderer h1) {
     font-size: 28px;
     font-weight: 700;
     margin: 0 0 16px;
@@ -43,60 +45,60 @@
     color: var(--text-heading);
   }
 
-  :global(.preview-container h2) {
+  :global(.markdown-renderer h2) {
     font-size: 22px;
     font-weight: 600;
     margin: 28px 0 12px;
     color: var(--text-heading);
   }
 
-  :global(.preview-container h3) {
+  :global(.markdown-renderer h3) {
     font-size: 18px;
     font-weight: 600;
     margin: 24px 0 8px;
     color: var(--text-heading);
   }
 
-  :global(.preview-container p) {
+  :global(.markdown-renderer p) {
     margin: 0 0 12px;
   }
 
-  :global(.preview-container a) {
+  :global(.markdown-renderer a) {
     color: var(--text-link);
     text-decoration: underline;
     text-underline-offset: 2px;
   }
 
-  :global(.preview-container a:hover) {
+  :global(.markdown-renderer a:hover) {
     color: var(--text-link);
     opacity: 0.8;
   }
 
-  :global(.preview-container strong) {
+  :global(.markdown-renderer strong) {
     font-weight: 600;
     color: var(--text-heading);
   }
 
-  :global(.preview-container em) {
+  :global(.markdown-renderer em) {
     font-style: italic;
   }
 
-  :global(.preview-container ul),
-  :global(.preview-container ol) {
+  :global(.markdown-renderer ul),
+  :global(.markdown-renderer ol) {
     margin: 0 0 12px;
     padding-left: 24px;
   }
 
-  :global(.preview-container li) {
+  :global(.markdown-renderer li) {
     margin-bottom: 4px;
   }
 
-  :global(.preview-container li > ul),
-  :global(.preview-container li > ol) {
+  :global(.markdown-renderer li > ul),
+  :global(.markdown-renderer li > ol) {
     margin-bottom: 0;
   }
 
-  :global(.preview-container blockquote) {
+  :global(.markdown-renderer blockquote) {
     margin: 0 0 12px;
     padding: 4px 16px;
     border-left: 2px solid var(--border-code);
@@ -104,17 +106,17 @@
     color: var(--text-secondary);
   }
 
-  :global(.preview-container blockquote p) {
+  :global(.markdown-renderer blockquote p) {
     margin-bottom: 4px;
   }
 
-  :global(.preview-container hr) {
+  :global(.markdown-renderer hr) {
     border: none;
     border-top: 1px solid var(--border-color);
     margin: 24px 0;
   }
 
-  :global(.preview-container pre) {
+  :global(.markdown-renderer pre) {
     margin: 0 0 16px;
     padding: 16px;
     background: var(--bg-code);
@@ -124,14 +126,14 @@
     line-height: 1.5;
   }
 
-  :global(.preview-container pre code) {
+  :global(.markdown-renderer pre code) {
     padding: 0;
     background: none;
     border-radius: 0;
     font-family: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', Consolas, monospace;
   }
 
-  :global(.preview-container code) {
+  :global(.markdown-renderer code) {
     padding: 2px 6px;
     background: var(--bg-code);
     border-radius: 4px;
@@ -140,32 +142,32 @@
     color: var(--text-code-error);
   }
 
-  :global(.preview-container table) {
+  :global(.markdown-renderer table) {
     border-collapse: collapse;
     margin: 0 0 16px;
     width: 100%;
     font-size: 14px;
   }
 
-  :global(.preview-container th),
-  :global(.preview-container td) {
+  :global(.markdown-renderer th),
+  :global(.markdown-renderer td) {
     border: 1px solid var(--border-color);
     padding: 8px 12px;
     text-align: left;
   }
 
-  :global(.preview-container th) {
+  :global(.markdown-renderer th) {
     background: var(--bg-code);
     font-weight: 600;
   }
 
-  :global(.preview-container img) {
+  :global(.markdown-renderer img) {
     max-width: 100%;
     border-radius: 6px;
     margin: 8px 0;
   }
 
-  :global(.preview-container .remote-image-alt) {
+  :global(.markdown-renderer .remote-image-alt) {
     display: inline-block;
     padding: 8px 12px;
     background: var(--bg-code);
@@ -175,7 +177,7 @@
     font-size: 13px;
   }
 
-  :global(.preview-container .plain-text-preview) {
+  :global(.markdown-renderer .plain-text-preview) {
     margin: 0;
     padding: 0;
     background: none;
@@ -188,7 +190,7 @@
     color: var(--text-primary);
   }
 
-  :global(.preview-container input[type="checkbox"]) {
+  :global(.markdown-renderer input[type="checkbox"]) {
     margin-right: 6px;
     pointer-events: none;
   }

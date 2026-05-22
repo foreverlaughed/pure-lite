@@ -8,9 +8,8 @@ import WysiwygEditor from './lib/WysiwygEditor.svelte';
 import StatusBar from './lib/StatusBar.svelte';
 import WelcomeScreen from './lib/WelcomeScreen.svelte';
 import EditorInfoBar from './lib/EditorInfoBar.svelte';
-import Preview from './lib/Preview.svelte';
+import MarkdownRenderer from './lib/MarkdownRenderer.svelte';
   import { countWords } from './lib/word-count';
-  import { renderMarkdown } from './lib/markdown-renderer';
   import { sortNotes } from './lib/workspace';
   import { generateNoteName, getNoteExtension, getNoteDir } from './lib/note-utils';
   import { getDefaultMode, getAvailableModes } from './lib/view-mode';
@@ -66,7 +65,6 @@ import Preview from './lib/Preview.svelte';
 
   let currentFileName = $derived(selectedNote ? selectedNote.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') : '');
   let currentWordCount = $derived(countWords(latestContent));
-  let previewHtml = $derived(renderMarkdown(editorContent, getFileType()));
   let isSaved = $derived(latestContent === lastSavedContent);
 
   let previewTimer: ReturnType<typeof setTimeout> | null = null;
@@ -732,10 +730,10 @@ import Preview from './lib/Preview.svelte';
               {#if viewMode === 'preview' || viewMode === 'split'}
                 {#if viewMode === 'split'}
                   <div class="split-pane pane-preview">
-                    <Preview html={previewHtml} fileType={getFileType()} />
+                    <MarkdownRenderer content={editorContent} fileType={getFileType()} />
                   </div>
                 {:else}
-                  <Preview html={previewHtml} fileType={getFileType()} />
+                  <MarkdownRenderer content={editorContent} fileType={getFileType()} />
                 {/if}
               {/if}
             </div>

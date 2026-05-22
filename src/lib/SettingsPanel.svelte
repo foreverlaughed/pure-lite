@@ -156,21 +156,22 @@
 
           <div class="setting-item">
             <label class="setting-label">编辑器字号</label>
-            <select
-              class="setting-select"
-              value={editorFontSize}
-              onchange={(e) => {
-                const val = (e.target as HTMLSelectElement).value;
-                onFontSizeChange(val);
-                document.documentElement.style.setProperty('--editor-font-size', val + 'px');
-              }}
-            >
-              <option value="12">12px</option>
-              <option value="14">14px</option>
-              <option value="16">16px</option>
-              <option value="18">18px</option>
-              <option value="20">20px</option>
-            </select>
+            <div class="font-size-control">
+              <input
+                type="range"
+                class="font-size-slider"
+                min="12"
+                max="24"
+                step="1"
+                value={editorFontSize}
+                oninput={(e) => {
+                  const val = (e.target as HTMLInputElement).value;
+                  onFontSizeChange(val);
+                  document.documentElement.style.setProperty('--editor-font-size', val + 'px');
+                }}
+              />
+              <div class="font-size-value">{editorFontSize}px</div>
+            </div>
           </div>
 
           <div class="setting-item">
@@ -379,5 +380,53 @@
 
   .workspace-change-btn:hover {
     background: var(--hover-bg);
+  }
+
+  .font-size-control {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .font-size-slider {
+    flex: 1;
+    height: 4px;
+    -webkit-appearance: none;
+    appearance: none;
+    background: var(--border-color);
+    border-radius: 2px;
+    outline: none;
+  }
+
+  .font-size-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    background: var(--btn-primary-bg);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .font-size-slider::-webkit-slider-thumb:hover {
+    background: var(--bg-btn-hover);
+  }
+
+  .font-size-slider::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    background: var(--btn-primary-bg);
+    border-radius: 50%;
+    cursor: pointer;
+    border: none;
+  }
+
+  .font-size-value {
+    min-width: 45px;
+    text-align: right;
+    font-size: 13px;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
   }
 </style>

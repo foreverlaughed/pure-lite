@@ -91,6 +91,21 @@
   function handleSaved() {
     lastSavedContent = latestContent;
     lastSaveTime = Date.now();
+    
+    // Update the note in the notes array
+    if (selectedNote) {
+      notes = notes.map(note => {
+        if (note.path === selectedNote) {
+          return {
+            ...note,
+            content: latestContent,
+            word_count: countWords(latestContent),
+            modified_at: Math.floor(Date.now() / 1000),
+          };
+        }
+        return note;
+      });
+    }
   }
 
   function handleRegisterUndo(fn: () => void) {
@@ -119,11 +134,23 @@
   function handleAutoSaveToggle(enabled: boolean) {
     autoSaveEnabled = enabled;
     localStorage.setItem('sujian-auto-save', enabled.toString());
+    
+    // Clear the auto-save timer when disabled
+    if (!enabled && autoSaveTimer) {
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = null;
+    }
   }
 
   function handleAutoSaveIntervalChange(interval: number) {
     autoSaveInterval = interval;
     localStorage.setItem('sujian-auto-save-interval', interval.toString());
+    
+    // Clear the existing timer to use the new interval on next content change
+    if (autoSaveTimer) {
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = null;
+    }
   }
 
   function handleShowExtensionToggle(enabled: boolean) {
@@ -136,9 +163,18 @@
     localStorage.setItem('sujian-spellcheck', enabled.toString());
   }
 
-  function handleChangeWorkspace() {
+  async function handleChangeWorkspace() {
     isSettingsOpen = false;
-    needsSetup = true;
+    try {
+      const result = await invoke<string | null>('pick_directory');
+      if (result) {
+        workspacePath = result;
+        saveSession({ lastNote: null, workspacePath: result });
+        await loadNotes();
+      }
+    } catch (e) {
+      console.error('Failed to pick directory:', e);
+    }
   }
 
   const conflictWatcher = createFileConflictWatcher((path, resolve) => {

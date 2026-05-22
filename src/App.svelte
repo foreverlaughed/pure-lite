@@ -103,6 +103,11 @@
     isSettingsOpen = !isSettingsOpen;
   }
 
+  function handleChangeWorkspace() {
+    isSettingsOpen = false;
+    needsSetup = true;
+  }
+
   const conflictWatcher = createFileConflictWatcher((path, resolve) => {
     conflictDialog = { path, resolve };
   });
@@ -605,7 +610,7 @@
   </div>
 {/if}
 
-<SettingsPanel open={isSettingsOpen} onClose={() => isSettingsOpen = false} {theme} onThemeChange={applyTheme} />
+<SettingsPanel open={isSettingsOpen} onClose={() => isSettingsOpen = false} {theme} onThemeChange={applyTheme} workspacePath={workspacePath ?? ''} onChangeWorkspace={handleChangeWorkspace} />
 
 <svelte:window onkeydown={handleKeydown} />
 

@@ -1,11 +1,13 @@
 <script lang="ts">
   import X from 'lucide-svelte/icons/x';
 
-  let { open = false, onClose = () => {}, theme = 'system', onThemeChange = (_: 'light' | 'dark' | 'system') => {} }: {
+  let { open = false, onClose = () => {}, theme = 'system', onThemeChange = (_: 'light' | 'dark' | 'system') => {}, workspacePath = '', onChangeWorkspace = () => {} }: {
     open?: boolean;
     onClose?: () => void;
     theme?: 'light' | 'dark' | 'system';
     onThemeChange?: (theme: 'light' | 'dark' | 'system') => void;
+    workspacePath?: string;
+    onChangeWorkspace?: () => void;
   } = $props();
 
   let visible = $state(false);
@@ -59,6 +61,17 @@
         </button>
       </div>
       <div class="settings-content">
+        <div class="settings-section workspace-section">
+          <h3 class="section-title">工作区</h3>
+          <div class="workspace-info">
+            <div class="workspace-path" title={workspacePath}>
+              {workspacePath}
+            </div>
+            <button class="workspace-change-btn" onclick={onChangeWorkspace}>
+              修改工作区
+            </button>
+          </div>
+        </div>
         <div class="settings-section">
           <h3 class="section-title">外观</h3>
 
@@ -216,5 +229,39 @@
     background: var(--btn-primary-bg);
     color: var(--btn-primary-text);
     border-color: var(--btn-primary-bg);
+  }
+
+  .workspace-info {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .workspace-path {
+    font-size: 13px;
+    color: var(--text-secondary);
+    padding: 8px 10px;
+    background: var(--bg-secondary);
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    word-break: break-all;
+    line-height: 1.4;
+  }
+
+  .workspace-change-btn {
+    padding: 8px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    transition: all 0.15s ease;
+    align-self: flex-start;
+  }
+
+  .workspace-change-btn:hover {
+    background: var(--hover-bg);
   }
 </style>

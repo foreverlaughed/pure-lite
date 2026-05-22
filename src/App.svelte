@@ -48,6 +48,7 @@
   let editorUndo: (() => void) | null = $state(null);
   let viewMode = $state<ViewMode>('edit');
   let latestContent = $state('');
+  let showExtension = $state(false);
   let isSettingsOpen = $state(false);
 
   let autoSaveEnabled = $state(true);
@@ -124,6 +125,11 @@
     localStorage.setItem('sujian-auto-save-interval', interval.toString());
   }
 
+  function handleShowExtensionToggle(enabled: boolean) {
+    showExtension = enabled;
+    localStorage.setItem('sujian-show-extension', enabled.toString());
+  }
+
   function handleChangeWorkspace() {
     isSettingsOpen = false;
     needsSetup = true;
@@ -147,6 +153,8 @@
     autoSaveEnabled = savedAutoSave !== 'false';
     const savedInterval = localStorage.getItem('sujian-auto-save-interval');
     autoSaveInterval = savedInterval ? parseInt(savedInterval) : 5000;
+    const savedShowExtension = localStorage.getItem('sujian-show-extension');
+    showExtension = savedShowExtension === 'true';
 
     const session = loadSession();
     isSidebarCollapsed = session.sidebarCollapsed ?? false;
@@ -522,6 +530,7 @@
         {selectedNote}
         workspacePath={workspacePath ?? undefined}
         isCollapsed={isSidebarCollapsed}
+        {showExtension}
         onNoteSelect={handleNoteSelect}
         onNewNote={handleNewNote}
         onOpenFile={handleOpenExternalFile}
@@ -636,7 +645,7 @@
   </div>
 {/if}
 
-<SettingsPanel open={isSettingsOpen} onClose={() => isSettingsOpen = false} {theme} onThemeChange={applyTheme} workspacePath={workspacePath ?? ''} onChangeWorkspace={handleChangeWorkspace} {autoSaveEnabled} {autoSaveInterval} onAutoSaveToggle={handleAutoSaveToggle} onAutoSaveIntervalChange={handleAutoSaveIntervalChange} />
+<SettingsPanel open={isSettingsOpen} onClose={() => isSettingsOpen = false} {theme} onThemeChange={applyTheme} workspacePath={workspacePath ?? ''} onChangeWorkspace={handleChangeWorkspace} {autoSaveEnabled} {autoSaveInterval} onAutoSaveToggle={handleAutoSaveToggle} onAutoSaveIntervalChange={handleAutoSaveIntervalChange} {showExtension} onShowExtensionToggle={handleShowExtensionToggle} />
 
 <svelte:window onkeydown={handleKeydown} />
 

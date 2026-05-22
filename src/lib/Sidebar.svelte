@@ -5,12 +5,13 @@
   import ContextMenu from './ContextMenu.svelte';
   import { invoke } from '@tauri-apps/api/core';
 
-  let { notes, externalNotes = [], selectedNote, workspacePath = '', isCollapsed = false, onNoteSelect, onNewNote, onOpenFile, onImportExternal, onDismissExternal, onRename, onDelete, onExport }: {
+  let { notes, externalNotes = [], selectedNote, workspacePath = '', isCollapsed = false, showExtension = false, onNoteSelect, onNewNote, onOpenFile, onImportExternal, onDismissExternal, onRename, onDelete, onExport }: {
     notes: NoteInfo[];
     externalNotes?: NoteInfo[];
     selectedNote: string | null;
     workspacePath?: string;
     isCollapsed?: boolean;
+    showExtension?: boolean;
     onNoteSelect: (path: string) => void;
     onNewNote: (type: 'md' | 'txt') => void;
     onOpenFile: () => void;
@@ -150,7 +151,7 @@
     <div class="section-label">笔记</div>
     <div class="note-list">
       {#each filteredWorkspaceNotes as note (note.path)}
-        <NoteCard {note} isActive={note.path === selectedNote} onSelect={onNoteSelect} onContextMenu={handleContextMenu} isExternal={false} {renamingPath} onRequestRename={handleRenameRequest} onRename={handleRename} onCancelRename={handleCancelRename} />
+        <NoteCard {note} isActive={note.path === selectedNote} onSelect={onNoteSelect} onContextMenu={handleContextMenu} isExternal={false} {showExtension} {renamingPath} onRequestRename={handleRenameRequest} onRename={handleRename} onCancelRename={handleCancelRename} />
       {/each}
     </div>
   {/if}
@@ -159,7 +160,7 @@
     <div class="section-label">打开的文件</div>
     <div class="note-list">
       {#each filteredExternalNotes as note (note.path)}
-        <NoteCard {note} isActive={note.path === selectedNote} onSelect={onNoteSelect} onContextMenu={handleContextMenu} isExternal={true} {renamingPath} onRequestRename={handleRenameRequest} onRename={handleRename} onCancelRename={handleCancelRename} />
+        <NoteCard {note} isActive={note.path === selectedNote} onSelect={onNoteSelect} onContextMenu={handleContextMenu} isExternal={true} {showExtension} {renamingPath} onRequestRename={handleRenameRequest} onRename={handleRename} onCancelRename={handleCancelRename} />
       {/each}
     </div>
   {/if}

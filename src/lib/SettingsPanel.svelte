@@ -1,7 +1,7 @@
 <script lang="ts">
   import X from 'lucide-svelte/icons/x';
 
-  let { open = false, onClose = () => {}, theme = 'system', onThemeChange = (_: 'light' | 'dark' | 'system') => {}, workspacePath = '', onChangeWorkspace = () => {}, autoSaveEnabled = true, autoSaveInterval = 5000, onAutoSaveToggle = (_: boolean) => {}, onAutoSaveIntervalChange = (_: number) => {}, editorFontSize = '14', onFontSizeChange = (_: string) => {} }: {
+  let { open = false, onClose = () => {}, theme = 'system', onThemeChange = (_: 'light' | 'dark' | 'system') => {}, workspacePath = '', onChangeWorkspace = () => {}, autoSaveEnabled = true, autoSaveInterval = 5000, onAutoSaveToggle = (_: boolean) => {}, onAutoSaveIntervalChange = (_: number) => {}, editorFontSize = '14', onFontSizeChange = (_: string) => {}, showExtension = false, onShowExtensionToggle = (_: boolean) => {} }: {
     open?: boolean;
     onClose?: () => void;
     theme?: 'light' | 'dark' | 'system';
@@ -14,6 +14,8 @@
     onAutoSaveIntervalChange?: (interval: number) => void;
     editorFontSize?: string;
     onFontSizeChange?: (size: string) => void;
+    showExtension?: boolean;
+    onShowExtensionToggle?: (enabled: boolean) => void;
   } = $props();
 
   let visible = $state(false);
@@ -156,6 +158,17 @@
               <option value="18">18px</option>
               <option value="20">20px</option>
             </select>
+          </div>
+
+          <div class="setting-item">
+            <label class="setting-label">显示文件扩展名</label>
+            <button
+              class="toggle-btn"
+              class:active={showExtension}
+              onclick={() => onShowExtensionToggle(!showExtension)}
+            >
+              {showExtension ? '开' : '关'}
+            </button>
           </div>
         </div>
       </div>

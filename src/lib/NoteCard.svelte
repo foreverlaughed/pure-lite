@@ -1,17 +1,21 @@
 <script lang="ts">
   import type { NoteInfo } from './types';
+  import { getNoteExtension } from './note-utils';
 
-  let { note, isActive, onSelect, onContextMenu, isExternal = false, renamingPath = $bindable(null), onRequestRename, onRename, onCancelRename }: {
+  let { note, isActive, onSelect, onContextMenu, isExternal = false, showExtension = false, renamingPath = $bindable(null), onRequestRename, onRename, onCancelRename }: {
     note: NoteInfo;
     isActive: boolean;
     onSelect: (path: string) => void;
     onContextMenu?: (e: MouseEvent, path: string) => void;
     isExternal?: boolean;
+    showExtension?: boolean;
     renamingPath?: string | null;
     onRequestRename?: (path: string) => void;
     onRename?: (oldPath: string, newStem: string) => void;
     onCancelRename?: () => void;
   } = $props();
+
+  let displayName = $derived(showExtension ? `${note.name}${getNoteExtension(note.path)}` : note.name);
 
   let isRenaming = $derived(renamingPath === note.path);
   let renameValue = $state('');
@@ -126,7 +130,7 @@
       />
     </div>
   {:else}
-    <div class="title">{note.name}</div>
+    <div class="title">{displayName}</div>
   {/if}
   {#if truncatedPreview}
     <div class="preview">{truncatedPreview}</div>

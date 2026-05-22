@@ -110,63 +110,65 @@
   ondragleave={handleDragLeave}
   ondrop={handleDrop}
 >
-  <div class="sidebar-header">
-    <div class="new-note-wrapper">
-      <button class="new-note-btn" onclick={() => showNewNoteMenu = !showNewNoteMenu}>
+  <div class="sidebar-content">
+    <div class="sidebar-header">
+      <div class="new-note-wrapper">
+        <button class="new-note-btn" onclick={() => showNewNoteMenu = !showNewNoteMenu}>
+          <svg viewBox="0 0 16 16" fill="none" width="14" height="14">
+            <path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          新建笔记
+        </button>
+        {#if showNewNoteMenu}
+          <div class="dropdown-menu" role="menu">
+            <button role="menuitem" onclick={() => handleNewNote('md')}>
+              新建 Markdown
+            </button>
+            <button role="menuitem" onclick={() => handleNewNote('txt')}>
+              新建纯文本
+            </button>
+          </div>
+        {/if}
+      </div>
+      <button class="import-btn" onclick={onOpenFile}>
         <svg viewBox="0 0 16 16" fill="none" width="14" height="14">
-          <path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M2 8v5a1 1 0 001 1h10a1 1 0 001-1V8M4 5l4-3 4 3M8 2v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        新建笔记
+        导入
       </button>
-      {#if showNewNoteMenu}
-        <div class="dropdown-menu" role="menu">
-          <button role="menuitem" onclick={() => handleNewNote('md')}>
-            新建 Markdown
-          </button>
-          <button role="menuitem" onclick={() => handleNewNote('txt')}>
-            新建纯文本
-          </button>
-        </div>
-      {/if}
     </div>
-    <button class="import-btn" onclick={onOpenFile}>
-      <svg viewBox="0 0 16 16" fill="none" width="14" height="14">
-        <path d="M2 8v5a1 1 0 001 1h10a1 1 0 001-1V8M4 5l4-3 4 3M8 2v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <div class="search-box">
+      <svg class="search-icon" viewBox="0 0 16 16" fill="none" width="14" height="14">
+        <circle cx="6.5" cy="6.5" r="5" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M10.5 10.5L14.5 14.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
       </svg>
-      导入
-    </button>
-  </div>
-  <div class="search-box">
-    <svg class="search-icon" viewBox="0 0 16 16" fill="none" width="14" height="14">
-      <circle cx="6.5" cy="6.5" r="5" stroke="currentColor" stroke-width="1.5"/>
-      <path d="M10.5 10.5L14.5 14.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-    </svg>
-    <input
-      type="text"
-      placeholder="搜索笔记..."
-      bind:value={searchQuery}
-    />
-  </div>
-  {#if filteredWorkspaceNotes.length > 0}
-    <div class="section-label">笔记</div>
-    <div class="note-list">
-      {#each filteredWorkspaceNotes as note (note.path)}
-        <NoteCard {note} isActive={note.path === selectedNote} onSelect={onNoteSelect} onContextMenu={handleContextMenu} isExternal={false} {showExtension} {renamingPath} onRequestRename={handleRenameRequest} onRename={handleRename} onCancelRename={handleCancelRename} />
-      {/each}
+      <input
+        type="text"
+        placeholder="搜索笔记..."
+        bind:value={searchQuery}
+      />
     </div>
-  {/if}
-  {#if filteredExternalNotes.length > 0}
-    <div class="section-divider"></div>
-    <div class="section-label">打开的文件</div>
-    <div class="note-list">
-      {#each filteredExternalNotes as note (note.path)}
-        <NoteCard {note} isActive={note.path === selectedNote} onSelect={onNoteSelect} onContextMenu={handleContextMenu} isExternal={true} {showExtension} {renamingPath} onRequestRename={handleRenameRequest} onRename={handleRename} onCancelRename={handleCancelRename} />
-      {/each}
-    </div>
-  {/if}
-  {#if filteredWorkspaceNotes.length === 0 && filteredExternalNotes.length === 0}
-    <div class="empty">无匹配笔记</div>
-  {/if}
+    {#if filteredWorkspaceNotes.length > 0}
+      <div class="section-label">笔记</div>
+      <div class="note-list">
+        {#each filteredWorkspaceNotes as note (note.path)}
+          <NoteCard {note} isActive={note.path === selectedNote} onSelect={onNoteSelect} onContextMenu={handleContextMenu} isExternal={false} {showExtension} {renamingPath} onRequestRename={handleRenameRequest} onRename={handleRename} onCancelRename={handleCancelRename} />
+        {/each}
+      </div>
+    {/if}
+    {#if filteredExternalNotes.length > 0}
+      <div class="section-divider"></div>
+      <div class="section-label">打开的文件</div>
+      <div class="note-list">
+        {#each filteredExternalNotes as note (note.path)}
+          <NoteCard {note} isActive={note.path === selectedNote} onSelect={onNoteSelect} onContextMenu={handleContextMenu} isExternal={true} {showExtension} {renamingPath} onRequestRename={handleRenameRequest} onRename={handleRename} onCancelRename={handleCancelRename} />
+        {/each}
+      </div>
+    {/if}
+    {#if filteredWorkspaceNotes.length === 0 && filteredExternalNotes.length === 0}
+      <div class="empty">无匹配笔记</div>
+    {/if}
+  </div>
 </aside>
 
 {#if contextMenu}
@@ -208,6 +210,14 @@
     min-width: 0;
     border-right: none;
     overflow: hidden;
+  }
+  .sidebar-content {
+    width: 240px;
+    min-width: 240px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
   }
   aside.drop-target {
     background-color: #EDE8DE;

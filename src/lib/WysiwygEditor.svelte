@@ -4,6 +4,8 @@
   import { EditorView, basicSetup } from 'codemirror';
   import { EditorState, Compartment } from '@codemirror/state';
   import { markdown } from '@codemirror/lang-markdown';
+  import { linter, lintGutter } from '@codemirror/lint';
+  import { markdownLinter } from './markdown-lint';
   import { undo } from '@codemirror/commands';
   import type { EditorStateInfo } from './types';
   import type { ViewMode } from './types';
@@ -91,6 +93,8 @@
       extensions: [
         basicSetup,
         markdown(),
+        linter(markdownLinter()),
+        lintGutter(),
         wysiwygPlugin,
         wysiwygKeymap,
         cursorSync(),

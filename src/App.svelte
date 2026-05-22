@@ -49,6 +49,7 @@
   let viewMode = $state<ViewMode>('edit');
   let latestContent = $state('');
   let showExtension = $state(false);
+  let spellcheckEnabled = $state(true);
   let isSettingsOpen = $state(false);
 
   let autoSaveEnabled = $state(true);
@@ -130,6 +131,11 @@
     localStorage.setItem('sujian-show-extension', enabled.toString());
   }
 
+  function handleSpellcheckToggle(enabled: boolean) {
+    spellcheckEnabled = enabled;
+    localStorage.setItem('sujian-spellcheck', enabled.toString());
+  }
+
   function handleChangeWorkspace() {
     isSettingsOpen = false;
     needsSetup = true;
@@ -155,6 +161,8 @@
     autoSaveInterval = savedInterval ? parseInt(savedInterval) : 5000;
     const savedShowExtension = localStorage.getItem('sujian-show-extension');
     showExtension = savedShowExtension === 'true';
+    const savedSpellcheck = localStorage.getItem('sujian-spellcheck');
+    spellcheckEnabled = savedSpellcheck !== 'false';
 
     const session = loadSession();
     isSidebarCollapsed = session.sidebarCollapsed ?? false;
@@ -570,6 +578,7 @@
                       path={selectedNote}
                       mode={viewMode}
                       fileType={getFileType()}
+                      {spellcheckEnabled}
                       onStateChange={(info) => editorState = info}
                       onContentChange={handleContentChange}
                       onRegisterForceSave={handleRegisterForceSave}
@@ -587,6 +596,7 @@
                     path={selectedNote}
                     mode={viewMode}
                     fileType={getFileType()}
+                    {spellcheckEnabled}
                     onStateChange={(info) => editorState = info}
                     onContentChange={handleContentChange}
                     onRegisterForceSave={handleRegisterForceSave}
@@ -645,7 +655,7 @@
   </div>
 {/if}
 
-<SettingsPanel open={isSettingsOpen} onClose={() => isSettingsOpen = false} {theme} onThemeChange={applyTheme} workspacePath={workspacePath ?? ''} onChangeWorkspace={handleChangeWorkspace} {autoSaveEnabled} {autoSaveInterval} onAutoSaveToggle={handleAutoSaveToggle} onAutoSaveIntervalChange={handleAutoSaveIntervalChange} {showExtension} onShowExtensionToggle={handleShowExtensionToggle} />
+<SettingsPanel open={isSettingsOpen} onClose={() => isSettingsOpen = false} {theme} onThemeChange={applyTheme} workspacePath={workspacePath ?? ''} onChangeWorkspace={handleChangeWorkspace} {autoSaveEnabled} {autoSaveInterval} onAutoSaveToggle={handleAutoSaveToggle} onAutoSaveIntervalChange={handleAutoSaveIntervalChange} {showExtension} onShowExtensionToggle={handleShowExtensionToggle} {spellcheckEnabled} onSpellcheckToggle={handleSpellcheckToggle} />
 
 <svelte:window onkeydown={handleKeydown} />
 

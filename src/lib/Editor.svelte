@@ -2,16 +2,17 @@
   import { onMount, onDestroy } from 'svelte';
   import { invoke } from '@tauri-apps/api/core';
   import { EditorView, basicSetup } from 'codemirror';
-  import { EditorState } from '@codemirror/state';
+  import { EditorState, Compartment } from '@codemirror/state';
   import { markdown } from '@codemirror/lang-markdown';
   import { undo } from '@codemirror/commands';
   import type { EditorStateInfo } from './types';
   import type { ViewMode } from './types';
 
-  let { path, mode = 'edit', fileType = 'txt', onStateChange, onContentChange, onRegisterForceSave, onSaved, onRegisterUndo }: {
+  let { path, mode = 'edit', fileType = 'txt', spellcheckEnabled = true, onStateChange, onContentChange, onRegisterForceSave, onSaved, onRegisterUndo }: {
     path: string;
     mode?: ViewMode;
     fileType?: 'md' | 'txt';
+    spellcheckEnabled?: boolean;
     onStateChange?: (info: EditorStateInfo) => void;
     onContentChange?: (content: string) => void;
     onRegisterForceSave?: (fn: () => void) => void;
@@ -22,6 +23,7 @@
   let editorView: EditorView;
   let editorElement: HTMLDivElement;
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
+  let spellcheckCompartment = new Compartment();
 
   function updateInfo(view: EditorView) {
     const pos = view.state.selection.main.head;
@@ -99,6 +101,9 @@
           '&': { height: '100%' },
           '.cm-scroller': { overflow: 'auto' },
         }),
+        spellcheckCompartment.of(EditorView.contentAttributes.of({
+          spellcheck: spellcheckEnabled ? 'true' : 'false',
+        })),
       ],
     });
 
@@ -111,6 +116,18 @@
     updateInfo(editorView);
     onRegisterForceSave?.(forceSave);
     onRegisterUndo?.(handleUndo);
+  });
+
+  $effect(() => {
+    if (editorView) {
+      editorView.dispatch({
+        effects: spellcheckCompartment.reconfigure(
+          EditorView.contentAttributes.of({
+            spellcheck: spellcheckEnabled ? 'true' : 'false',
+          })
+        ),
+      });
+    }
   });
 
   onDestroy(() => {

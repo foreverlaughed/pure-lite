@@ -1,7 +1,7 @@
 <script lang="ts">
   import X from 'lucide-svelte/icons/x';
 
-  let { open = false, onClose = () => {}, theme = 'system', onThemeChange = (_: 'light' | 'dark' | 'system') => {}, workspacePath = '', onChangeWorkspace = () => {}, autoSaveEnabled = true, autoSaveInterval = 5000, onAutoSaveToggle = (_: boolean) => {}, onAutoSaveIntervalChange = (_: number) => {}, editorFontSize = '14', onFontSizeChange = (_: string) => {}, showExtension = false, onShowExtensionToggle = (_: boolean) => {} }: {
+  let { open = false, onClose = () => {}, theme = 'system', onThemeChange = (_: 'light' | 'dark' | 'system') => {}, workspacePath = '', onChangeWorkspace = () => {}, autoSaveEnabled = true, autoSaveInterval = 5000, onAutoSaveToggle = (_: boolean) => {}, onAutoSaveIntervalChange = (_: number) => {}, editorFontSize = '14', onFontSizeChange = (_: string) => {}, showExtension = false, onShowExtensionToggle = (_: boolean) => {}, spellcheckEnabled = true, onSpellcheckToggle = (_: boolean) => {} }: {
     open?: boolean;
     onClose?: () => void;
     theme?: 'light' | 'dark' | 'system';
@@ -16,6 +16,8 @@
     onFontSizeChange?: (size: string) => void;
     showExtension?: boolean;
     onShowExtensionToggle?: (enabled: boolean) => void;
+    spellcheckEnabled?: boolean;
+    onSpellcheckToggle?: (enabled: boolean) => void;
   } = $props();
 
   let visible = $state(false);
@@ -109,6 +111,17 @@
               </select>
             </div>
           {/if}
+
+          <div class="setting-item">
+            <label class="setting-label">拼写检查</label>
+            <button
+              class="toggle-btn"
+              class:active={spellcheckEnabled}
+              onclick={() => onSpellcheckToggle(!spellcheckEnabled)}
+            >
+              {spellcheckEnabled ? '开' : '关'}
+            </button>
+          </div>
         </div>
 
         <div class="settings-section">

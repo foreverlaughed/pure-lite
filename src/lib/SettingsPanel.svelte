@@ -1,13 +1,17 @@
 <script lang="ts">
   import X from 'lucide-svelte/icons/x';
 
-  let { open = false, onClose = () => {}, theme = 'system', onThemeChange = (_: 'light' | 'dark' | 'system') => {}, workspacePath = '', onChangeWorkspace = () => {} }: {
+  let { open = false, onClose = () => {}, theme = 'system', onThemeChange = (_: 'light' | 'dark' | 'system') => {}, workspacePath = '', onChangeWorkspace = () => {}, autoSaveEnabled = true, autoSaveInterval = 5000, onAutoSaveToggle = (_: boolean) => {}, onAutoSaveIntervalChange = (_: number) => {} }: {
     open?: boolean;
     onClose?: () => void;
     theme?: 'light' | 'dark' | 'system';
     onThemeChange?: (theme: 'light' | 'dark' | 'system') => void;
     workspacePath?: string;
     onChangeWorkspace?: () => void;
+    autoSaveEnabled?: boolean;
+    autoSaveInterval?: number;
+    onAutoSaveToggle?: (enabled: boolean) => void;
+    onAutoSaveIntervalChange?: (interval: number) => void;
   } = $props();
 
   let visible = $state(false);
@@ -72,6 +76,37 @@
             </button>
           </div>
         </div>
+        <div class="settings-section">
+          <h3 class="section-title">编辑</h3>
+
+          <div class="setting-item">
+            <label class="setting-label">自动保存</label>
+            <button
+              class="toggle-btn"
+              class:active={autoSaveEnabled}
+              onclick={() => onAutoSaveToggle(!autoSaveEnabled)}
+            >
+              {autoSaveEnabled ? '开' : '关'}
+            </button>
+          </div>
+
+          {#if autoSaveEnabled}
+            <div class="setting-item">
+              <label class="setting-label">保存间隔</label>
+              <select
+                class="setting-select"
+                value={autoSaveInterval}
+                onchange={(e) => onAutoSaveIntervalChange(parseInt((e.target as HTMLSelectElement).value))}
+              >
+                <option value={3000}>3 秒</option>
+                <option value={5000}>5 秒</option>
+                <option value={10000}>10 秒</option>
+                <option value={30000}>30 秒</option>
+              </select>
+            </div>
+          {/if}
+        </div>
+
         <div class="settings-section">
           <h3 class="section-title">外观</h3>
 
@@ -201,6 +236,40 @@
     font-size: 13px;
     color: var(--text-secondary);
     margin-bottom: 8px;
+  }
+
+  .toggle-btn {
+    padding: 6px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    transition: all 0.15s ease;
+  }
+
+  .toggle-btn:hover {
+    background: var(--hover-bg);
+  }
+
+  .toggle-btn.active {
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-text);
+    border-color: var(--btn-primary-bg);
+  }
+
+  .setting-select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    cursor: pointer;
   }
 
   .theme-options {

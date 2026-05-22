@@ -50,12 +50,16 @@
   let latestContent = $state('');
   let isSettingsOpen = $state(false);
 
+  let autoSaveEnabled = $state(true);
+  let autoSaveInterval = $state(5000);
+
   let currentFileName = $derived(selectedNote ? selectedNote.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') : '');
   let currentWordCount = $derived(countWords(latestContent));
   let previewHtml = $derived(renderMarkdown(editorContent, getFileType()));
   let isSaved = $derived(latestContent === lastSavedContent);
 
   let previewTimer: ReturnType<typeof setTimeout> | null = null;
+  let autoSaveTimer: ReturnType<typeof setTimeout> | null = null;
   let isFirstContentUpdate = true;
   let forceSaveEditor: (() => void) | null = null;
   let editorDragOver = $state(false);
@@ -73,6 +77,13 @@
     previewTimer = setTimeout(() => {
       editorContent = content;
     }, 150);
+
+    if (autoSaveEnabled && !isSaved) {
+      if (autoSaveTimer) clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(() => {
+        handleForceSave();
+      }, autoSaveInterval);
+    }
   }
 
   function handleSaved() {
@@ -103,6 +114,16 @@
     isSettingsOpen = !isSettingsOpen;
   }
 
+  function handleAutoSaveToggle(enabled: boolean) {
+    autoSaveEnabled = enabled;
+    localStorage.setItem('sujian-auto-save', enabled.toString());
+  }
+
+  function handleAutoSaveIntervalChange(interval: number) {
+    autoSaveInterval = interval;
+    localStorage.setItem('sujian-auto-save-interval', interval.toString());
+  }
+
   function handleChangeWorkspace() {
     isSettingsOpen = false;
     needsSetup = true;
@@ -121,6 +142,11 @@
         applyTheme('system');
       }
     });
+
+    const savedAutoSave = localStorage.getItem('sujian-auto-save');
+    autoSaveEnabled = savedAutoSave !== 'false';
+    const savedInterval = localStorage.getItem('sujian-auto-save-interval');
+    autoSaveInterval = savedInterval ? parseInt(savedInterval) : 5000;
 
     const session = loadSession();
     isSidebarCollapsed = session.sidebarCollapsed ?? false;
@@ -610,7 +636,7 @@
   </div>
 {/if}
 
-<SettingsPanel open={isSettingsOpen} onClose={() => isSettingsOpen = false} {theme} onThemeChange={applyTheme} workspacePath={workspacePath ?? ''} onChangeWorkspace={handleChangeWorkspace} />
+<SettingsPanel open={isSettingsOpen} onClose={() => isSettingsOpen = false} {theme} onThemeChange={applyTheme} workspacePath={workspacePath ?? ''} onChangeWorkspace={handleChangeWorkspace} {autoSaveEnabled} {autoSaveInterval} onAutoSaveToggle={handleAutoSaveToggle} onAutoSaveIntervalChange={handleAutoSaveIntervalChange} />
 
 <svelte:window onkeydown={handleKeydown} />
 

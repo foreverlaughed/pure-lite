@@ -26,7 +26,7 @@ describe('createFileConflictWatcher', () => {
 
   it('watch calls invoke and listen', async () => {
     const watcher = createFileConflictWatcher(onConflict as (path: string, resolve: (choice: ConflictChoice) => void) => void);
-    await watcher.watch('/workspace/note.md');
+    await watcher.watch('/workspace/note.md', () => '');
     const { invoke } = await import('@tauri-apps/api/core');
     const { listen } = await import('@tauri-apps/api/event');
     expect(invoke).toHaveBeenCalledWith('watch_file', { path: '/workspace/note.md' });

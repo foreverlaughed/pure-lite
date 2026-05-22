@@ -6,8 +6,9 @@
   import Editor from './lib/Editor.svelte';
   import StatusBar from './lib/StatusBar.svelte';
   import WelcomeScreen from './lib/WelcomeScreen.svelte';
-  import ViewModeSwitcher from './lib/ViewModeSwitcher.svelte';
+  import EditorInfoBar from './lib/EditorInfoBar.svelte';
   import Preview from './lib/Preview.svelte';
+  import { countWords } from './lib/word-count';
   import { renderMarkdown } from './lib/markdown-renderer';
   import { sortNotes } from './lib/workspace';
   import { generateNoteName, getNoteExtension, getNoteDir } from './lib/note-utils';
@@ -15,6 +16,7 @@
   import { getCurrentWindow, LogicalPosition, LogicalSize } from '@tauri-apps/api/window';
   import { loadSession, saveSession, saveWindowState, loadWindowState } from './lib/session';
   import { createFileConflictWatcher } from './lib/file-conflict';
+  import SettingsPanel from './lib/SettingsPanel.svelte';
   import type { NoteInfo, EditorStateInfo } from './lib/types';
   import type { ViewMode } from './lib/types';
 
@@ -26,22 +28,31 @@
   let loading = $state(true);
   let editorState = $state<EditorStateInfo | null>(null);
   let editorContent = $state('');
+  let isSidebarCollapsed = $state(false);
+  let lastSavedContent = $state('');
+  let lastSaveTime = $state<number | null>(null);
+  let editorUndo: (() => void) | null = $state(null);
   let viewMode = $state<ViewMode>('edit');
+  let latestContent = $state('');
+  let isSettingsOpen = $state(false);
 
+  let currentFileName = $derived(selectedNote ? selectedNote.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') : '');
+  let currentWordCount = $derived(countWords(latestContent));
   let previewHtml = $derived(renderMarkdown(editorContent, getFileType()));
+  let isSaved = $derived(latestContent === lastSavedContent);
 
   let previewTimer: ReturnType<typeof setTimeout> | null = null;
   let isFirstContentUpdate = true;
   let forceSaveEditor: (() => void) | null = null;
   let editorDragOver = $state(false);
   let conflictDialog = $state<{ path: string; resolve: (choice: 'reload' | 'keep') => void } | null>(null);
-  let latestContent = $state('');
 
   function handleContentChange(content: string) {
     latestContent = content;
     if (isFirstContentUpdate) {
       isFirstContentUpdate = false;
       editorContent = content;
+      lastSavedContent = content;
       return;
     }
     if (previewTimer) clearTimeout(previewTimer);
@@ -50,12 +61,41 @@
     }, 150);
   }
 
+  function handleSaved() {
+    lastSavedContent = latestContent;
+    lastSaveTime = Date.now();
+  }
+
+  function handleRegisterUndo(fn: () => void) {
+    editorUndo = fn;
+  }
+
+  function handleUndo() {
+    editorUndo?.();
+  }
+
+  function handleToggleSidebar() {
+    isSidebarCollapsed = !isSidebarCollapsed;
+    saveSession({ sidebarCollapsed: isSidebarCollapsed });
+  }
+
+  function handleDeleteCurrent() {
+    if (selectedNote) {
+      handleDelete(selectedNote);
+    }
+  }
+
+  function handleOpenSettings() {
+    isSettingsOpen = !isSettingsOpen;
+  }
+
   const conflictWatcher = createFileConflictWatcher((path, resolve) => {
     conflictDialog = { path, resolve };
   });
 
   onMount(async () => {
     const session = loadSession();
+    isSidebarCollapsed = session.sidebarCollapsed ?? false;
     if (session.workspacePath) {
       workspacePath = session.workspacePath;
       await loadNotes();
@@ -148,7 +188,7 @@
     const ext = path.endsWith('.md') ? 'md' : 'txt';
     viewMode = getDefaultMode(ext);
     saveSession({ lastNote: path, workspacePath });
-    conflictWatcher.watch(path);
+    conflictWatcher.watch(path, () => latestContent);
   }
 
   function handleViewModeChange(mode: ViewMode) {
@@ -185,6 +225,14 @@
     if (e.ctrlKey && e.key === 'Tab') {
       e.preventDefault();
       handleCycleViewMode();
+    }
+    if (e.ctrlKey && e.key === 'b') {
+      e.preventDefault();
+      handleToggleSidebar();
+    }
+    if (e.ctrlKey && e.key === ',') {
+      e.preventDefault();
+      handleOpenSettings();
     }
   }
 
@@ -300,8 +348,14 @@
     }
   }
 
+  let deleteConfirmDialog = $state<{ path: string; name: string; resolve: (confirmed: boolean) => void } | null>(null);
+
   async function handleDelete(path: string) {
-    if (!confirm('确定要删除这篇笔记吗？')) return;
+    const name = path.replace(/^.*[\\/]/, '');
+    const confirmed = await new Promise<boolean>((resolve) => {
+      deleteConfirmDialog = { path, name, resolve };
+    });
+    if (!confirmed) return;
     try {
       await invoke('delete_file', { path });
       if (selectedNote === path) {
@@ -312,6 +366,43 @@
     } catch (e) {
       console.error('Failed to delete file:', e);
     }
+  }
+
+  function handleDeleteChoice(confirmed: boolean) {
+    deleteConfirmDialog?.resolve(confirmed);
+    deleteConfirmDialog = null;
+  }
+
+  let exportFormatDialog = $state<{ resolve: (convert: boolean) => void } | null>(null);
+
+  async function handleExport(path: string) {
+    const ext = path.endsWith('.md') ? 'md' : 'txt';
+    try {
+      const dest = await invoke<string | null>('show_save_dialog');
+      if (!dest) return;
+
+      let finalDest = dest;
+      if (ext === 'txt') {
+        const convertToMd = await new Promise<boolean>((resolve) => {
+          exportFormatDialog = { resolve };
+        });
+        if (convertToMd) {
+          const dir = dest.substring(0, Math.max(dest.lastIndexOf('\\'), dest.lastIndexOf('/')));
+          const name = dest.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '');
+          const sep = dest.includes('\\') ? '\\' : '/';
+          finalDest = `${dir}${sep}${name}.md`;
+        }
+      }
+
+      await invoke('copy_file', { src: path, dest: finalDest });
+    } catch (e) {
+      console.error('Failed to export file:', e);
+    }
+  }
+
+  function handleExportFormatChoice(convert: boolean) {
+    exportFormatDialog?.resolve(convert);
+    exportFormatDialog = null;
   }
 
   async function handleEditorDrop(e: DragEvent) {
@@ -351,7 +442,16 @@
 </script>
 
 <div class="app-window">
-  <TitleBar title="素简" />
+  <TitleBar
+    {selectedNote}
+    {isSidebarCollapsed}
+    {isSaved}
+    onToggleSidebar={handleToggleSidebar}
+    onUndo={handleUndo}
+    onSave={handleForceSave}
+    onDelete={handleDeleteCurrent}
+    onOpenSettings={handleOpenSettings}
+  />
 
   {#if loading}
     <div class="loading-screen">
@@ -367,6 +467,7 @@
         {externalNotes}
         {selectedNote}
         workspacePath={workspacePath ?? undefined}
+        isCollapsed={isSidebarCollapsed}
         onNoteSelect={handleNoteSelect}
         onNewNote={handleNewNote}
         onOpenFile={handleOpenExternalFile}
@@ -374,6 +475,7 @@
         onDismissExternal={handleDismissExternal}
         onRename={handleRename}
         onDelete={handleDelete}
+        onExport={handleExport}
       />
       <div class="editor-panel" class:drop-target={editorDragOver}>
         <main class="editor-area"
@@ -381,14 +483,20 @@
           ondragleave={() => editorDragOver = false}
           ondrop={handleEditorDrop}
         >
+          <div class="editor-info-bar">
+            <EditorInfoBar
+              {selectedNote}
+              fileName={currentFileName}
+              wordCount={currentWordCount}
+              {isSaved}
+              {lastSaveTime}
+              {viewMode}
+              fileType={getFileType()}
+              onRename={handleRename}
+              onViewModeChange={handleViewModeChange}
+            />
+          </div>
           {#if selectedNote}
-            <div class="editor-header">
-              <ViewModeSwitcher
-                currentMode={viewMode}
-                fileType={getFileType()}
-                onModeChange={handleViewModeChange}
-              />
-            </div>
             <div class="editor-body" class:split-mode={viewMode === 'split'}>
               {#if viewMode === 'preview'}
                 <Preview html={previewHtml} fileType={getFileType()} />
@@ -402,6 +510,8 @@
                       onStateChange={(info) => editorState = info}
                       onContentChange={handleContentChange}
                       onRegisterForceSave={handleRegisterForceSave}
+                      onSaved={handleSaved}
+                      onRegisterUndo={handleRegisterUndo}
                     />
                   </div>
                   <div class="split-pane pane-preview">
@@ -417,6 +527,8 @@
                     onStateChange={(info) => editorState = info}
                     onContentChange={handleContentChange}
                     onRegisterForceSave={handleRegisterForceSave}
+                    onSaved={handleSaved}
+                    onRegisterUndo={handleRegisterUndo}
                   />
                 {/key}
               {/if}
@@ -431,6 +543,32 @@
   {/if}
 </div>
 
+{#if deleteConfirmDialog}
+  <div class="dialog-overlay" onclick={() => handleDeleteChoice(false)}>
+    <div class="dialog" onclick={(e) => e.stopPropagation()}>
+      <p class="dialog-title">删除笔记</p>
+      <p class="dialog-message">确定删除「{deleteConfirmDialog.name}」吗？</p>
+      <div class="dialog-actions">
+        <button class="dialog-btn" onclick={() => handleDeleteChoice(false)}>取消</button>
+        <button class="dialog-btn primary" onclick={() => handleDeleteChoice(true)}>删除</button>
+      </div>
+    </div>
+  </div>
+{/if}
+
+{#if exportFormatDialog}
+  <div class="dialog-overlay">
+    <div class="dialog" onclick={(e) => e.stopPropagation()}>
+      <p class="dialog-title">导出选项</p>
+      <p class="dialog-message">是否将文件转换为 Markdown 格式？</p>
+      <div class="dialog-actions">
+        <button class="dialog-btn" onclick={() => handleExportFormatChoice(false)}>保留 TXT</button>
+        <button class="dialog-btn primary" onclick={() => handleExportFormatChoice(true)}>转换为 MD</button>
+      </div>
+    </div>
+  </div>
+{/if}
+
 {#if conflictDialog}
   <div class="dialog-overlay" onclick={() => handleConflictChoice('keep')}>
     <div class="dialog" onclick={(e) => e.stopPropagation()}>
@@ -443,6 +581,8 @@
     </div>
   </div>
 {/if}
+
+<SettingsPanel open={isSettingsOpen} onClose={() => isSettingsOpen = false} />
 
 <svelte:window onkeydown={handleKeydown} />
 
@@ -473,13 +613,8 @@
     flex-direction: column;
     overflow: hidden;
   }
-  .editor-header {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 8px;
-    border-bottom: 1px solid #EBE8E0;
-    background: #FAF8F4;
+  .editor-info-bar {
+    flex-shrink: 0;
   }
   .editor-body {
     flex: 1;

@@ -1,9 +1,11 @@
 <script lang="ts">
   import X from 'lucide-svelte/icons/x';
 
-  let { open = false, onClose = () => {} }: {
+  let { open = false, onClose = () => {}, theme = 'system', onThemeChange = (_: 'light' | 'dark' | 'system') => {} }: {
     open?: boolean;
     onClose?: () => void;
+    theme?: 'light' | 'dark' | 'system';
+    onThemeChange?: (theme: 'light' | 'dark' | 'system') => void;
   } = $props();
 
   let visible = $state(false);
@@ -57,6 +59,36 @@
         </button>
       </div>
       <div class="settings-content">
+        <div class="settings-section">
+          <h3 class="section-title">外观</h3>
+
+          <div class="setting-item">
+            <label class="setting-label">主题</label>
+            <div class="theme-options">
+              <button
+                class="theme-btn"
+                class:active={theme === 'light'}
+                onclick={() => onThemeChange('light')}
+              >
+                浅色
+              </button>
+              <button
+                class="theme-btn"
+                class:active={theme === 'dark'}
+                onclick={() => onThemeChange('dark')}
+              >
+                深色
+              </button>
+              <button
+                class="theme-btn"
+                class:active={theme === 'system'}
+                onclick={() => onThemeChange('system')}
+              >
+                跟随系统
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -132,5 +164,57 @@
     flex: 1;
     overflow-y: auto;
     padding: 16px;
+  }
+
+  .settings-section {
+    margin-bottom: 20px;
+  }
+
+  .section-title {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    margin: 0 0 12px;
+  }
+
+  .setting-item {
+    margin-bottom: 8px;
+  }
+
+  .setting-label {
+    display: block;
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+
+  .theme-options {
+    display: flex;
+    gap: 6px;
+  }
+
+  .theme-btn {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    transition: all 0.15s ease;
+  }
+
+  .theme-btn:hover {
+    background: var(--hover-bg);
+  }
+
+  .theme-btn.active {
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-text);
+    border-color: var(--btn-primary-bg);
   }
 </style>

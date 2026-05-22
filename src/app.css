@@ -1,10 +1,49 @@
 @import "tailwindcss";
 
+:root, [data-theme="light"] {
+  --bg-primary: #FAF8F4;
+  --bg-secondary: #FBF9F6;
+  --bg-sidebar: #FAF7F2;
+  --text-primary: #2D2D2D;
+  --text-secondary: #6B6B6B;
+  --text-muted: #B0B0B0;
+  --border-color: #EBE8E0;
+  --border-light: #D8D4CC;
+  --hover-bg: #F3EFE9;
+  --active-bg: #EDE8DE;
+  --btn-primary-bg: #2D2D2D;
+  --btn-primary-text: #FBF9F6;
+  --editor-bg: #FFFFFF;
+  --editor-text: #2D2D2D;
+}
+
+[data-theme="dark"] {
+  --bg-primary: #1E1E1E;
+  --bg-secondary: #252526;
+  --bg-sidebar: #252526;
+  --text-primary: #D4D4D4;
+  --text-secondary: #808080;
+  --text-muted: #6B6B6B;
+  --border-color: #3E3E3E;
+  --border-light: #4E4E4E;
+  --hover-bg: #2A2D2E;
+  --active-bg: #37373D;
+  --btn-primary-bg: #0E639C;
+  --btn-primary-text: #FFFFFF;
+  --editor-bg: #1E1E1E;
+  --editor-text: #D4D4D4;
+}
+
 html, body, #app {
   height: 100%;
   margin: 0;
-  background: transparent;
   overflow: hidden;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
 }
 
 * {
@@ -20,6 +59,6 @@ html, body, #app {
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: #D0CCC0;
+  background-color: var(--border-light);
   border-radius: 3px;
 }

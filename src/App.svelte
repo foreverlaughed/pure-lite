@@ -20,6 +20,20 @@
   import type { NoteInfo, EditorStateInfo } from './lib/types';
   import type { ViewMode } from './lib/types';
 
+  let theme = $state<'light' | 'dark' | 'system'>('system');
+
+  function applyTheme(newTheme: 'light' | 'dark' | 'system') {
+    theme = newTheme;
+    localStorage.setItem('sujian-theme', newTheme);
+
+    if (newTheme === 'system') {
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = prefersDark ? 'dark' : 'light';
+    } else {
+      document.documentElement.dataset.theme = newTheme;
+    }
+  }
+
   let workspacePath = $state<string | null>(null);
   let notes = $state<NoteInfo[]>([]);
   let externalNotes = $state<NoteInfo[]>([]);
@@ -94,6 +108,15 @@
   });
 
   onMount(async () => {
+    const savedTheme = localStorage.getItem('sujian-theme') as 'light' | 'dark' | 'system' | null;
+    applyTheme(savedTheme ?? 'system');
+
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if (theme === 'system') {
+        applyTheme('system');
+      }
+    });
+
     const session = loadSession();
     isSidebarCollapsed = session.sidebarCollapsed ?? false;
     if (session.workspacePath) {
@@ -582,7 +605,7 @@
   </div>
 {/if}
 
-<SettingsPanel open={isSettingsOpen} onClose={() => isSettingsOpen = false} />
+<SettingsPanel open={isSettingsOpen} onClose={() => isSettingsOpen = false} {theme} onThemeChange={applyTheme} />
 
 <svelte:window onkeydown={handleKeydown} />
 

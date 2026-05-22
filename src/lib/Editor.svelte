@@ -4,16 +4,19 @@
   import { EditorView, basicSetup } from 'codemirror';
   import { EditorState } from '@codemirror/state';
   import { markdown } from '@codemirror/lang-markdown';
+  import { undo } from '@codemirror/commands';
   import type { EditorStateInfo } from './types';
   import type { ViewMode } from './types';
 
-  let { path, mode = 'edit', fileType = 'txt', onStateChange, onContentChange, onRegisterForceSave }: {
+  let { path, mode = 'edit', fileType = 'txt', onStateChange, onContentChange, onRegisterForceSave, onSaved, onRegisterUndo }: {
     path: string;
     mode?: ViewMode;
     fileType?: 'md' | 'txt';
     onStateChange?: (info: EditorStateInfo) => void;
     onContentChange?: (content: string) => void;
     onRegisterForceSave?: (fn: () => void) => void;
+    onSaved?: () => void;
+    onRegisterUndo?: (fn: () => void) => void;
   } = $props();
 
   let editorView: EditorView;
@@ -46,6 +49,7 @@
     const content = view.state.doc.toString();
     try {
       await invoke('write_local_file', { path, content });
+      onSaved?.();
     } catch (e) {
       console.error('Auto-save failed:', e);
     }
@@ -56,8 +60,15 @@
     const content = editorView.state.doc.toString();
     try {
       await invoke('write_local_file', { path, content });
+      onSaved?.();
     } catch (e) {
       console.error('Force save failed:', e);
+    }
+  }
+
+  function handleUndo() {
+    if (editorView) {
+      undo(editorView);
     }
   }
 
@@ -99,6 +110,7 @@
     onContentChange?.(content);
     updateInfo(editorView);
     onRegisterForceSave?.(forceSave);
+    onRegisterUndo?.(handleUndo);
   });
 
   onDestroy(() => {
@@ -113,5 +125,8 @@
   .editor-container {
     height: 100%;
     overflow: hidden;
+  }
+  .editor-container :global(.cm-editor) {
+    font-size: var(--editor-font-size);
   }
 </style>

@@ -15,6 +15,7 @@
   --btn-primary-text: #FBF9F6;
   --editor-bg: #FFFFFF;
   --editor-text: #2D2D2D;
+  --editor-font-size: 14px;
 }
 
 [data-theme="dark"] {
@@ -32,6 +33,7 @@
   --btn-primary-text: #FFFFFF;
   --editor-bg: #1E1E1E;
   --editor-text: #D4D4D4;
+  --editor-font-size: 14px;
 }
 
 html, body, #app {

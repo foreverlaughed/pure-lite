@@ -198,10 +198,10 @@
     width: 240px;
     min-width: 240px;
     height: 100%;
-    background-color: #FAF7F2;
+    background-color: var(--bg-sidebar);
     display: flex;
     flex-direction: column;
-    border-right: 1px solid #EBE8E0;
+    border-right: 1px solid var(--border-color);
     overflow: hidden;
     transition: width 200ms ease, min-width 200ms ease, border-color 200ms ease, background-color 0.15s;
   }
@@ -220,8 +220,8 @@
     flex-shrink: 0;
   }
   aside.drop-target {
-    background-color: #EDE8DE;
-    outline: 2px dashed #C0B8A8;
+    background-color: var(--active-bg);
+    outline: 2px dashed var(--border-focus);
     outline-offset: -2px;
   }
   .sidebar-header {
@@ -239,8 +239,8 @@
     gap: 6px;
     width: 100%;
     padding: 8px 12px;
-    background-color: #2D2D2D;
-    color: #FBF9F6;
+    background-color: var(--bg-btn-primary);
+    color: var(--text-btn-primary);
     border: none;
     border-radius: 6px;
     font-size: 13px;
@@ -249,7 +249,7 @@
     transition: background-color 0.1s;
   }
   .new-note-btn:hover {
-    background-color: #404040;
+    background-color: var(--bg-btn-hover);
   }
   .import-btn {
     display: flex;
@@ -257,8 +257,8 @@
     gap: 4px;
     padding: 8px 10px;
     background-color: transparent;
-    color: #2D2D2D;
-    border: 1px solid #D8D4CC;
+    color: var(--text-primary);
+    border: 1px solid var(--border-light);
     border-radius: 6px;
     font-size: 13px;
     font-family: inherit;
@@ -267,7 +267,7 @@
     white-space: nowrap;
   }
   .import-btn:hover {
-    background-color: #F3EFE9;
+    background-color: var(--hover-bg);
   }
   .dropdown-menu {
     position: absolute;
@@ -275,8 +275,8 @@
     left: 0;
     right: 0;
     margin-top: 4px;
-    background: #FFFFFF;
-    border: 1px solid #EBE8E0;
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
     border-radius: 6px;
     box-shadow: 0 4px 12px rgba(0,0,0,0.08);
     z-index: 10;
@@ -291,11 +291,11 @@
     border: none;
     font-size: 13px;
     font-family: inherit;
-    color: #2D2D2D;
+    color: var(--text-primary);
     cursor: pointer;
   }
   .dropdown-menu button:hover {
-    background-color: #F3EFE9;
+    background-color: var(--hover-bg);
   }
   .search-box {
     display: flex;
@@ -309,37 +309,37 @@
     left: 18px;
     top: 50%;
     transform: translateY(-50%);
-    color: #B0B0B0;
+    color: var(--text-muted);
     pointer-events: none;
   }
   .search-box input {
     width: 100%;
     padding: 7px 10px 7px 28px;
-    border: 1px solid #EBE8E0;
+    border: 1px solid var(--border-color);
     border-radius: 6px;
-    background: #FFFFFF;
+    background: var(--bg-input);
     font-size: 13px;
     font-family: inherit;
-    color: #2D2D2D;
+    color: var(--text-primary);
     outline: none;
   }
   .search-box input::placeholder {
-    color: #B0B0B0;
+    color: var(--text-muted);
   }
   .search-box input:focus {
-    border-color: #C0B8A8;
+    border-color: var(--border-focus);
   }
   .section-label {
     padding: 8px 12px 4px;
     font-size: 11px;
     font-weight: 600;
-    color: #B0B0B0;
+    color: var(--text-muted);
     text-transform: uppercase;
     letter-spacing: 0.5px;
   }
   .section-divider {
     height: 1px;
-    background-color: #EBE8E0;
+    background-color: var(--border-color);
     margin: 4px 12px;
   }
   .note-list {
@@ -351,6 +351,6 @@
     padding: 24px 12px;
     text-align: center;
     font-size: 13px;
-    color: #B0B0B0;
+    color: var(--text-muted);
   }
 </style>

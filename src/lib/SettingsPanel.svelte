@@ -209,8 +209,8 @@
     bottom: 0;
     width: 320px;
     z-index: 100;
-    background: #FAF8F4;
-    border-left: 1px solid #EBE8E0;
+    background: var(--bg-primary);
+    border-left: 1px solid var(--border-color);
     box-shadow: -4px 0 16px rgba(0, 0, 0, 0.06);
     transform: translateX(100%);
     transition: transform 0.25s ease;
@@ -227,14 +227,14 @@
     justify-content: space-between;
     height: 40px;
     padding: 0 12px 0 16px;
-    border-bottom: 1px solid #EBE8E0;
+    border-bottom: 1px solid var(--border-color);
     flex-shrink: 0;
   }
 
   .settings-title {
     font-size: 14px;
     font-weight: 600;
-    color: #2D2D2D;
+    color: var(--text-primary);
     margin: 0;
   }
 
@@ -246,7 +246,7 @@
     height: 28px;
     border: none;
     background: transparent;
-    color: #6B6B6B;
+    color: var(--text-secondary);
     cursor: pointer;
     border-radius: 4px;
     transition: background-color 0.1s;

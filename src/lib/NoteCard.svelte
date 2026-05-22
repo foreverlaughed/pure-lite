@@ -154,18 +154,18 @@
     transition: background-color 0.1s;
   }
   .note-card:hover {
-    background-color: #F3EFE9;
+    background-color: var(--hover-bg);
   }
   .note-card.active {
-    background-color: #F3EFE9;
+    background-color: var(--hover-bg);
   }
   .note-card.renaming {
-    background-color: #F3EFE9;
+    background-color: var(--hover-bg);
   }
   .title {
     font-weight: 700;
     font-size: 14px;
-    color: #2D2D2D;
+    color: var(--text-primary);
     margin-bottom: 2px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -180,16 +180,16 @@
     font-size: 14px;
     font-weight: 700;
     font-family: inherit;
-    color: #2D2D2D;
-    border: 1px solid #C0B8A8;
+    color: var(--text-primary);
+    border: 1px solid var(--border-focus);
     border-radius: 4px;
-    background: #FFFFFF;
+    background: var(--bg-input);
     outline: none;
     box-sizing: border-box;
   }
   .preview {
     font-size: 12px;
-    color: #8B8B8B;
+    color: var(--text-secondary);
     margin-bottom: 4px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -199,6 +199,6 @@
     display: flex;
     justify-content: space-between;
     font-size: 11px;
-    color: #B0B0B0;
+    color: var(--text-muted);
   }
 </style>

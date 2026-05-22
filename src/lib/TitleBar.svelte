@@ -117,8 +117,8 @@
     display: flex;
     align-items: center;
     height: 32px;
-    background: linear-gradient(180deg, #FAF8F4 0%, #F5F2ED 100%);
-    border-bottom: 1px solid #EBE8E0;
+    background: linear-gradient(180deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+    border-bottom: 1px solid var(--border-color);
     user-select: none;
     flex-shrink: 0;
   }
@@ -137,7 +137,7 @@
     height: 100%;
     border: none;
     background: transparent;
-    color: #6B6B6B;
+    color: var(--text-secondary);
     cursor: pointer;
     transition: background-color 0.1s, color 0.1s;
   }
@@ -158,7 +158,7 @@
     height: 100%;
     font-size: 12px;
     font-weight: 500;
-    color: #6B6B6B;
+    color: var(--text-secondary);
     min-width: 0;
   }
 

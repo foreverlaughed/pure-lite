@@ -56,8 +56,8 @@
     position: fixed;
     z-index: 1000;
     min-width: 150px;
-    background: #FFFFFF;
-    border: 1px solid #EBE8E0;
+    background: var(--bg-dropdown);
+    border: 1px solid var(--border-color);
     border-radius: 6px;
     box-shadow: 0 4px 12px rgba(0,0,0,0.1);
     overflow: hidden;
@@ -72,11 +72,11 @@
     border: none;
     font-size: 13px;
     font-family: inherit;
-    color: #2D2D2D;
+    color: var(--text-primary);
     cursor: pointer;
     border-radius: 4px;
   }
   .context-menu button:hover {
-    background-color: #F3EFE9;
+    background-color: var(--hover-bg);
   }
 </style>

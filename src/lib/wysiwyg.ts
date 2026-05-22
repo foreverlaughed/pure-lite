@@ -106,8 +106,8 @@ function buildWysiwygDecorations(view: EditorView, manager?: VirtualScrollManage
           if (backtickMatch) {
             const mLen = backtickMatch[1].length;
             builder.add(nodeFrom, nodeFrom + mLen, hiddenMarker);
-            builder.add(nodeTo - mLen, nodeTo, hiddenMarker);
             builder.add(nodeFrom + mLen, nodeTo - mLen, inlineCodeStyle);
+            builder.add(nodeTo - mLen, nodeTo, hiddenMarker);
           }
           return;
         }
@@ -118,13 +118,13 @@ function buildWysiwygDecorations(view: EditorView, manager?: VirtualScrollManage
           if (lines.length >= 2) {
             const fenceLen = lines[0].match(/^(~{3,}|`{3,})/)?.[1]?.length ?? 0;
             if (fenceLen > 0) {
-              const firstLineEnd = nodeFrom + lines[0].length + 1;
+              const openingFenceEnd = nodeFrom + lines[0].length;
               const lastLineStart = nodeTo - lines[lines.length - 1].length;
-              builder.add(nodeFrom, firstLineEnd, hiddenMarker);
+              builder.add(nodeFrom, openingFenceEnd, hiddenMarker);
+              builder.add(openingFenceEnd, lastLineStart, codeBlockStyle);
               if (lastLineStart < nodeTo) {
                 builder.add(lastLineStart, nodeTo, hiddenMarker);
               }
-              builder.add(firstLineEnd, lastLineStart, codeBlockStyle);
             }
           }
           return;
@@ -230,7 +230,7 @@ export function createWysiwygPlugin(manager: VirtualScrollManager) {
 
 export function wysiwygTheme() {
   return EditorView.theme({
-    '&': { height: '100%' },
+    '&': { height: '100%', backgroundColor: 'var(--bg-editor)' },
     '.cm-scroller': { overflow: 'auto' },
     '.cm-content': {
       caretColor: 'var(--text-primary)',

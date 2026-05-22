@@ -1,8 +1,11 @@
 export function stripMarkdown(md: string): string {
   return md
     .replace(/^#{1,6}\s+/gm, '')
+    .replace(/^[-*_]{3,}\s*$/gm, '')
     .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/__(.+?)__/g, '$1')
     .replace(/\*(.+?)\*/g, '$1')
+    .replace(/_(.+?)_/g, '$1')
     .replace(/~~(.+?)~~/g, '$1')
     .replace(/```[\s\S]*?```/g, '')
     .replace(/`(.+?)`/g, '$1')
@@ -10,7 +13,7 @@ export function stripMarkdown(md: string): string {
     .replace(/^[-*+]\s+/gm, '')
     .replace(/^\d+\.\s+/gm, '')
     .replace(/^>\s+/gm, '')
-    .replace(/^[-*_]{3,}\s*$/gm, '')
+    .replace(/\[[ x]\]\s*/g, '')
     .replace(/\n{2,}/g, '\n')
     .trim();
 }

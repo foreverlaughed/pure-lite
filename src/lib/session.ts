@@ -16,7 +16,7 @@ const SESSION_KEY = 'sujian-session';
 export function loadSession(): SessionData {
   try {
     const raw = localStorage.getItem(SESSION_KEY);
-    if (!raw) return { lastNote: null, workspacePath: null };
+    if (!raw) return { lastNote: null, workspacePath: null, sidebarCollapsed: false };
     const data = JSON.parse(raw);
     return {
       lastNote: typeof data.lastNote === 'string' ? data.lastNote : null,

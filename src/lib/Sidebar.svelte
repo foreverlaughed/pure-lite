@@ -296,7 +296,8 @@
   .search-icon {
     position: absolute;
     left: 18px;
-    top: 18px;
+    top: 50%;
+    transform: translateY(-50%);
     color: #B0B0B0;
     pointer-events: none;
   }

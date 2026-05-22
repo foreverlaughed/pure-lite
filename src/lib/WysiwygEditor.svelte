@@ -9,7 +9,8 @@
   import { undo } from '@codemirror/commands';
   import type { EditorStateInfo } from './types';
   import type { ViewMode } from './types';
-  import { wysiwygPlugin, wysiwygTheme } from './wysiwyg';
+  import { createWysiwygPlugin, wysiwygTheme } from './wysiwyg';
+  import { VirtualScrollManager } from './VirtualScrollManager';
   import { wysiwygKeymap } from './wysiwyg-keybindings';
   import { cursorSync } from './CursorSync';
   import { PRESET_FONTS } from './fonts';
@@ -42,6 +43,7 @@
   let editorElement: HTMLDivElement;
   let spellcheckCompartment = new Compartment();
   let fontCompartment = new Compartment();
+  let scrollManager: VirtualScrollManager;
 
   function getFontFamily(fontName: string): string {
     const found = PRESET_FONTS.find(f => f.name === fontName);
@@ -88,6 +90,8 @@
       console.error('Failed to load file:', e);
     }
 
+    scrollManager = new VirtualScrollManager({ viewportMargin: 300 });
+
     const state = EditorState.create({
       doc: content,
       extensions: [
@@ -95,7 +99,7 @@
         markdown(),
         linter(markdownLinter()),
         lintGutter(),
-        wysiwygPlugin,
+        createWysiwygPlugin(scrollManager),
         wysiwygKeymap,
         cursorSync(),
         wysiwygTheme(),
@@ -119,6 +123,8 @@
       state,
       parent: editorElement,
     });
+
+    scrollManager.init(editorView);
 
     onContentChange?.(content);
     updateInfo(editorView);
@@ -151,6 +157,7 @@
   });
 
   onDestroy(() => {
+    scrollManager?.destroy();
     editorView?.destroy();
   });
 </script>

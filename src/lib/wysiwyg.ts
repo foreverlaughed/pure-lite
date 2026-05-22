@@ -1,7 +1,10 @@
 import { syntaxTree } from '@codemirror/language';
-import { Decoration, ViewPlugin, EditorView, WidgetType } from '@codemirror/view';
+import { Decoration, ViewPlugin, EditorView, ViewUpdate, WidgetType } from '@codemirror/view';
 import type { DecorationSet } from '@codemirror/view';
 import { RangeSetBuilder } from '@codemirror/state';
+import { VirtualScrollManager } from './VirtualScrollManager';
+
+const wysiwygPluginCache = new WeakMap<VirtualScrollManager, any>();
 
 class HRWidget extends WidgetType {
   toDOM() {
@@ -28,10 +31,11 @@ function getHeadingLevel(name: string): number | null {
   return m ? parseInt(m[1]) : null;
 }
 
-function buildWysiwygDecorations(view: EditorView): DecorationSet {
+function buildWysiwygDecorations(view: EditorView, manager?: VirtualScrollManager): DecorationSet {
   const builder = new RangeSetBuilder<Decoration>();
+  const ranges = manager?.getExtendedRanges(view.state.doc.length) ?? view.visibleRanges;
 
-  for (const { from, to } of view.visibleRanges) {
+  for (const { from, to } of ranges) {
     syntaxTree(view.state).iterate({
       from, to,
       enter: (node) => {
@@ -164,20 +168,65 @@ function buildWysiwygDecorations(view: EditorView): DecorationSet {
   return builder.finish();
 }
 
-export const wysiwygPlugin = ViewPlugin.fromClass(
-  class {
-    decorations: DecorationSet;
-    constructor(view: EditorView) {
-      this.decorations = buildWysiwygDecorations(view);
+class WysiwygPluginView {
+  private _decorations: DecorationSet;
+  private manager?: VirtualScrollManager;
+  private view: EditorView;
+
+  constructor(view: EditorView, manager?: VirtualScrollManager) {
+    this.view = view;
+    this.manager = manager;
+    this.manager?.init(view);
+    this._decorations = buildWysiwygDecorations(view, this.manager);
+  }
+
+  get decorations(): DecorationSet {
+    const mgr = this.manager;
+    if (mgr?.needsRebuild && mgr.isVisible) {
+      mgr.needsRebuild = false;
+      this._decorations = buildWysiwygDecorations(this.view, mgr);
     }
-    update(update: any) {
-      if (update.docChanged || update.viewportChanged || update.selectionSet) {
-        this.decorations = buildWysiwygDecorations(update.view);
-      }
+    return this._decorations;
+  }
+
+  update(update: ViewUpdate) {
+    this.view = update.view;
+    const mgr = this.manager;
+    if (update.docChanged) {
+      if (mgr?.shouldSkip()) return;
+      this._decorations = buildWysiwygDecorations(update.view, mgr);
+    } else if (update.viewportChanged) {
+      mgr?.scheduleRebuild(() => {
+        this._decorations = buildWysiwygDecorations(update.view, mgr);
+        update.view.requestMeasure();
+      });
+    }
+  }
+}
+
+export const wysiwygPlugin = ViewPlugin.fromClass(
+  class extends WysiwygPluginView {
+    constructor(view: EditorView) {
+      super(view);
     }
   },
-  { decorations: (v) => v.decorations }
+  { decorations: (v) => (v as WysiwygPluginView).decorations }
 );
+
+export function createWysiwygPlugin(manager: VirtualScrollManager) {
+  const cached = wysiwygPluginCache.get(manager);
+  if (cached) return cached;
+  const plugin = ViewPlugin.fromClass(
+    class extends WysiwygPluginView {
+      constructor(view: EditorView) {
+        super(view, manager);
+      }
+    },
+    { decorations: (v) => (v as WysiwygPluginView).decorations }
+  );
+  wysiwygPluginCache.set(manager, plugin);
+  return plugin;
+}
 
 export function wysiwygTheme() {
   return EditorView.theme({

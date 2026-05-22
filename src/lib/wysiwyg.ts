@@ -11,7 +11,7 @@ class HRWidget extends WidgetType {
   }
 }
 
-const hiddenMarker = Decoration.replace({});
+export const hiddenMarker = Decoration.replace({});
 const hrDecoration = Decoration.replace({ widget: new HRWidget() });
 
 const headingStyle = (level: number) => Decoration.mark({ class: `cm-wysiwyg-heading cm-wysiwyg-heading-${level}` });
@@ -62,8 +62,8 @@ function buildWysiwygDecorations(view: EditorView): DecorationSet {
           const lastTwo = view.state.sliceDoc(nodeTo - 2, nodeTo);
           if ((firstTwo === '**' || firstTwo === '__') && firstTwo === lastTwo) {
             builder.add(nodeFrom, nodeFrom + 2, hiddenMarker);
-            builder.add(nodeTo - 2, nodeTo, hiddenMarker);
             builder.add(nodeFrom + 2, nodeTo - 2, boldStyle);
+            builder.add(nodeTo - 2, nodeTo, hiddenMarker);
           }
           return;
         }
@@ -75,8 +75,8 @@ function buildWysiwygDecorations(view: EditorView): DecorationSet {
           const last = view.state.sliceDoc(nodeTo - 1, nodeTo);
           if ((first === '*' || first === '_') && first === last) {
             builder.add(nodeFrom, nodeFrom + 1, hiddenMarker);
-            builder.add(nodeTo - 1, nodeTo, hiddenMarker);
             builder.add(nodeFrom + 1, nodeTo - 1, italicStyle);
+            builder.add(nodeTo - 1, nodeTo, hiddenMarker);
           }
           return;
         }
@@ -88,8 +88,8 @@ function buildWysiwygDecorations(view: EditorView): DecorationSet {
           const lastTwo = view.state.sliceDoc(nodeTo - 2, nodeTo);
           if (firstTwo === '~~' && lastTwo === '~~') {
             builder.add(nodeFrom, nodeFrom + 2, hiddenMarker);
-            builder.add(nodeTo - 2, nodeTo, hiddenMarker);
             builder.add(nodeFrom + 2, nodeTo - 2, strikethroughStyle);
+            builder.add(nodeTo - 2, nodeTo, hiddenMarker);
           }
           return;
         }

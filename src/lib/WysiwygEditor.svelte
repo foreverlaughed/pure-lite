@@ -8,6 +8,7 @@
   import type { EditorStateInfo } from './types';
   import type { ViewMode } from './types';
   import { wysiwygPlugin, wysiwygTheme } from './wysiwyg';
+  import { cursorSync } from './CursorSync';
   import { PRESET_FONTS } from './fonts';
 
   let {
@@ -90,6 +91,7 @@
         basicSetup,
         markdown(),
         wysiwygPlugin,
+        cursorSync(),
         wysiwygTheme(),
         fontCompartment.of(EditorView.theme({
           '&': { fontFamily: getFontFamily(editorFont) },

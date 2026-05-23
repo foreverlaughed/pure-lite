@@ -4,7 +4,6 @@
   import TitleBar from './lib/TitleBar.svelte';
   import Sidebar from './lib/Sidebar.svelte';
 import Editor from './lib/Editor.svelte';
-import WysiwygEditor from './lib/WysiwygEditor.svelte';
 import StatusBar from './lib/StatusBar.svelte';
 import WelcomeScreen from './lib/WelcomeScreen.svelte';
 import EditorInfoBar from './lib/EditorInfoBar.svelte';
@@ -423,7 +422,7 @@ import MarkdownRenderer from './lib/MarkdownRenderer.svelte';
       e.preventDefault();
       handleCycleViewMode();
     }
-    if (e.ctrlKey && e.key === 'b' && viewMode !== 'wysiwyg') {
+    if (e.ctrlKey && e.key === 'b') {
       e.preventDefault();
       handleToggleSidebar();
     }
@@ -617,7 +616,7 @@ import MarkdownRenderer from './lib/MarkdownRenderer.svelte';
         const ext = path.endsWith('.md') ? 'md' : 'txt';
         const lines = content.split('\n');
         const firstLine = lines.find(l => l.trim()) || '';
-        const wordCount = content.split(/\s+/).filter(w => w).length;
+        const wordCount = countWords(content);
         const externalNote: NoteInfo = {
           path,
           name,
@@ -712,23 +711,7 @@ import MarkdownRenderer from './lib/MarkdownRenderer.svelte';
                     onRegisterUndo={handleRegisterUndo}
                   />
                 </div>
-                {#if viewMode === 'wysiwyg'}
-                  <div class="editor-wrapper">
-                    <WysiwygEditor
-                      path={selectedNote}
-                      mode={viewMode}
-                      fileType={getFileType()}
-                      {spellcheckEnabled}
-                      {editorFont}
-                      content={latestContent}
-                      onStateChange={(info) => editorState = info}
-                      onContentChange={handleContentChange}
-                      onRegisterForceSave={handleRegisterForceSave}
-                      onSaved={handleSaved}
-                      onRegisterUndo={handleRegisterUndo}
-                    />
-                  </div>
-                {/if}
+  
               {/key}
               {#if viewMode === 'preview' || viewMode === 'split'}
                 {#if viewMode === 'split'}

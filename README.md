@@ -108,10 +108,6 @@ npm run tauri build
 │       ├── workspace.ts          # 工作区过滤/排序逻辑
 │       ├── note-utils.ts         # 笔记工具函数
 │       ├── view-mode.ts          # 视图模式管理
-│       ├── wysiwyg.ts            # Typora模式装饰插件
-│       ├── wysiwyg-keybindings.ts # Typora模式快捷键
-│       ├── CursorSync.ts         # Typora模式光标同步
-│       ├── VirtualScrollManager.ts # 虚拟滚动管理
 │       ├── markdown-lint.ts      # Markdown语法检测
 │       ├── markdown-renderer.ts  # Markdown 渲染管道
 │       ├── enhance-preview.ts    # Mermaid/KaTeX 增强
@@ -122,7 +118,6 @@ npm run tauri build
 │       ├── Sidebar.svelte        # 侧边栏组件
 │       ├── NoteCard.svelte       # 笔记卡片组件
 │       ├── Editor.svelte         # CodeMirror 编辑器
-│       ├── WysiwygEditor.svelte  # Typora模式编辑器
 │       ├── EditorInfoBar.svelte  # 编辑区信息栏
 │       ├── Preview.svelte        # Markdown 预览
 │       ├── StatusBar.svelte      # 底部状态栏

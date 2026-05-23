@@ -71,7 +71,7 @@ fn get_workspace_notes(dir: String) -> Result<Vec<NoteInfo>, String> {
                         .map(|d| d.as_secs())
                         .unwrap_or(0);
                     let first_line = content.lines().find(|l| !l.is_empty()).unwrap_or("").to_string();
-                    let word_count = content.split_whitespace().count();
+                    let word_count = count_words_cjk(&content);
                     notes.push(NoteInfo {
                         path: path.to_string_lossy().to_string(),
                         name: path.file_stem().unwrap_or_default().to_string_lossy().to_string(),
@@ -176,6 +176,32 @@ fn open_file_dialog() -> Result<Option<String>, String> {
         .add_filter("Text & Markdown", &["txt", "md"])
         .pick_file();
     Ok(file.map(|p| p.to_string_lossy().to_string()))
+}
+
+fn count_words_cjk(content: &str) -> usize {
+    let mut count = 0;
+    let mut i = 0;
+    let chars: Vec<char> = content.chars().collect();
+    while i < chars.len() {
+        let c = chars[i];
+        if (c >= '\u{4e00}' && c <= '\u{9fff}')
+            || (c >= '\u{3400}' && c <= '\u{4dbf}')
+            || (c >= '\u{f900}' && c <= '\u{faff}')
+        {
+            count += 1;
+            i += 1;
+        } else if c.is_whitespace() {
+            i += 1;
+        } else if c.is_ascii_alphanumeric() {
+            while i < chars.len() && chars[i].is_ascii_alphanumeric() {
+                i += 1;
+            }
+            count += 1;
+        } else {
+            i += 1;
+        }
+    }
+    count
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
